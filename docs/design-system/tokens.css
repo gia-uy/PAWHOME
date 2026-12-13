@@ -1,0 +1,35 @@
+/* PawHome design tokens (Hợp đồng kỹ thuật v1.4, mục 8) */
+:root {
+  /* Thương hiệu */
+  --color-primary: #00A0D6;
+  --color-primary-dark: #0079A3;   /* nền nút có chữ trắng */
+  --color-primary-soft: #D6F1FA;
+  --color-secondary: #FC8DA1;
+  --color-secondary-soft: #FFE3E9;
+  --color-accent: #FFE77E;
+  --color-cream: #FDF5B5;
+  /* Trạng thái */
+  --color-danger: #E5362B;
+  --color-success: #2E8B57;
+  --color-success-soft: #DDF3E4;
+  /* Nền & chữ */
+  --color-background: #FFFEF8;
+  --color-card: #FFFFFF;
+  --color-border: #EDE7CF;
+  --color-text: #292524;
+  --color-text-muted: #78716C;
+
+  /* Bo góc */
+  --radius-button: 12px;
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-modal: 24px;
+  --radius-badge: 9999px;
+
+  /* Font */
+  --font-logo: "Titan One", cursive;
+  --font-heading: "Baloo 2", sans-serif;
+  --font-body: "Nunito", sans-serif;
+
+  --container-max: 1280px;
+}
