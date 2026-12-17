@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Header from "./Header";
 import Footer from "./Footer";
 import MobileNavigation from "./MobileNavigation";
+import { CreatePostLinkProvider } from "./CreatePostLink";
 import type { LayoutAuthState } from "./layoutAuth.types";
 
 interface MainLayoutProps {
@@ -56,7 +57,14 @@ export default function MainLayout({
         <Header user={null} isLoading={isLoading} onSearchClick={onSearchClick} />
       )}
 
-      <main className="w-full flex-1">{children}</main>
+      <main className="w-full flex-1">
+        <CreatePostLinkProvider
+          isAuthenticated={isAuthenticated}
+          isLoading={isLoading}
+        >
+          {children}
+        </CreatePostLinkProvider>
+      </main>
 
       <Footer isAuthenticated={isAuthenticated} isLoading={isLoading} />
 
