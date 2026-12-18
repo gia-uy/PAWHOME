@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Search } from "lucide-react";
 import { Button, EmptyState, ErrorMessage, LoadingSpinner, Pagination } from "@/components/ui";
@@ -13,6 +13,23 @@ import { PostCard } from "./PostCard";
 interface PostListPageProps {
   type?: PostType;
   variant?: "home" | "category";
+  initialResult?: ApiResponse<Paged<PostDto>>;
+  initialCounts?: Record<"all" | PostType, number>;
+}
+
+function PostQuerySync({
+  onChange,
+}: {
+  onChange: (query: string) => void;
+}) {
+  const searchParams = useSearchParams();
+  const rawQuery = searchParams.toString();
+
+  useEffect(() => {
+    onChange(rawQuery);
+  }, [rawQuery, onChange]);
+
+  return null;
 }
 
 const tabs = [
@@ -97,34 +114,100 @@ function PostFilters({
   );
 }
 
-export function PostListPage({ type, variant = "category" }: PostListPageProps) {
+export function PostListPage({
+  type,
+  variant = "category",
+  initialResult,
+  initialCounts,
+}: PostListPageProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const rawQuery = searchParams.toString();
+
+  const [rawQuery, setRawQuery] = useState("");
   const parsed = useMemo(() => parsePostListQuery(new URLSearchParams(rawQuery), type), [rawQuery, type]);
   const query: PostListQuery = parsed.success ? parsed.data : { type, status: "active", sort: "newest", page: 1, limit: 12 };
   const [retry, setRetry] = useState(0);
-  const [formVersion, setFormVersion] = useState(0);
-  const requestKey = `${type ?? "all"}:${rawQuery}:${retry}`;
-  const [response, setResponse] = useState<{ key: string; result: ApiResponse<Paged<PostDto>> } | null>(null);
+const [formVersion, setFormVersion] = useState(0);
 
-  useEffect(() => {
-    let current = true;
-    const request: Promise<ApiResponse<Paged<PostDto>>> = parsed.success
-      ? getMockPosts(parsed.data)
-      : Promise.resolve(parsed);
-    request.then((result) => {
-      if (current) setResponse({ key: requestKey, result });
-    }).catch(() => {
-      if (current) setResponse({ key: requestKey, result: {
-        success: false, data: null, code: "INTERNAL_ERROR", message: "Không thể tải danh sách bài đăng.",
-      } });
+const isDefaultQuery =
+  parsed.success &&
+  !query.keyword &&
+  !query.species &&
+  !query.city &&
+  !query.area &&
+  query.type === type &&
+  query.status === "active" &&
+  query.sort === "newest" &&
+  query.page === 1 &&
+  query.limit === 12;
+
+const useServerInitial =
+  initialResult !== undefined && isDefaultQuery;
+
+const source =
+  initialResult === undefined ? "mock" : "server";
+
+const requestKey =
+  `${source}:${type ?? "all"}:${rawQuery}:${retry}`;
+
+const [response, setResponse] = useState<{
+  key: string;
+  result: ApiResponse<Paged<PostDto>>;
+} | null>(null);
+
+useEffect(() => {
+  if (useServerInitial) return;
+
+  let current = true;
+
+  const request: Promise<ApiResponse<Paged<PostDto>>> =
+    !parsed.success
+      ? Promise.resolve(parsed)
+      : initialResult !== undefined
+        ? Promise.resolve({
+            success: false,
+            data: null,
+            code: "INTERNAL_ERROR",
+            message: "API bộ lọc thật đang chờ tích hợp.",
+          })
+        : getMockPosts(parsed.data);
+
+  request
+    .then((result) => {
+      if (current) {
+        setResponse({ key: requestKey, result });
+      }
+    })
+    .catch(() => {
+      if (current) {
+        setResponse({
+          key: requestKey,
+          result: {
+            success: false,
+            data: null,
+            code: "INTERNAL_ERROR",
+            message: "Không thể tải danh sách bài đăng.",
+          },
+        });
+      }
     });
-    return () => { current = false; };
-  }, [parsed, requestKey]);
 
-  const result = response?.key === requestKey ? response.result : null;
-  const counts = getMockPostCounts(query);
+  return () => {
+    current = false;
+  };
+}, [parsed, requestKey, useServerInitial, initialResult]);
+
+const result = useServerInitial
+  ? initialResult
+  : response?.key === requestKey
+    ? response.result
+    : null;
+
+const counts =
+  initialResult === undefined
+    ? getMockPostCounts(query)
+    : isDefaultQuery
+      ? initialCounts
+      : undefined;
   const home = variant === "home";
   const heading = type ? postTypeLabels[type] : "Bài đăng mới nhất";
 
@@ -153,6 +236,9 @@ export function PostListPage({ type, variant = "category" }: PostListPageProps) 
 
   return (
     <section id={home ? "latest-posts" : undefined} className="mx-auto flex w-full max-w-[1440px] scroll-mt-24 flex-col gap-6 px-4 py-12 sm:px-6 lg:px-20 lg:py-14">
+      <Suspense fallback={null}>
+      <PostQuerySync onChange={setRawQuery} />
+    </Suspense>
       <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
         <div className="flex flex-col gap-1">
           <Heading className="font-heading text-2xl font-extrabold text-text sm:text-3xl">{heading}</Heading>
@@ -168,7 +254,7 @@ export function PostListPage({ type, variant = "category" }: PostListPageProps) 
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-sans text-sm transition-colors ${active ? "bg-text font-semibold text-white" : "border border-border bg-white font-medium text-text hover:bg-primary-soft"}`}>
                   {tab.label}
                   <span className={`rounded-full px-2 py-0.5 font-sans text-[11px] font-bold ${active ? "bg-primary-dark text-white" : "bg-background text-text-muted"}`}>
-                    {counts[tab.id]}
+                    {counts?.[tab.id] ?? ""}
                   </span>
                 </button>
               );
@@ -184,7 +270,15 @@ export function PostListPage({ type, variant = "category" }: PostListPageProps) 
       ) : !result.success ? (
         <div className="flex flex-col items-center gap-3">
           <ErrorMessage message={result.errors?.map((error) => error.message).join(" ") || result.message}
-            onRetry={result.code === "VALIDATION_ERROR" ? undefined : () => setRetry((number) => number + 1)} />
+            onRetry={
+              result.code === "VALIDATION_ERROR"
+                ? undefined
+                  : useServerInitial
+                ? () => router.refresh()
+                  : initialResult !== undefined
+                ? undefined
+                  : () => setRetry((number) => number + 1)
+                      } />
           {result.code === "VALIDATION_ERROR" && <Button variant="outline" onClick={reset}>Đặt lại bộ lọc</Button>}
         </div>
       ) : (
@@ -208,5 +302,7 @@ export function PostListPage({ type, variant = "category" }: PostListPageProps) 
         </>
       )}
     </section>
+
+
   );
 }

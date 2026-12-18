@@ -1,11 +1,7 @@
-import { Suspense } from "react";
-import { PostListPage } from "@/components/posts";
-import { LoadingSpinner } from "@/components/ui";
+import ServerPostList from "@/components/posts/ServerPostList";
+
+export const revalidate = 60;
 
 export default function Page() {
-  return (
-    <Suspense fallback={<LoadingSpinner label="Đang tải bài đăng..." />}>
-      <PostListPage type="found" />
-    </Suspense>
-  );
+  return <ServerPostList type="found" />;
 }

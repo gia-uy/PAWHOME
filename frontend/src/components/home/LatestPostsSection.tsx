@@ -1,11 +1,5 @@
-import { Suspense } from "react";
-import { PostListPage } from "@/components/posts";
-import { LoadingSpinner } from "@/components/ui";
+import ServerPostList from "@/components/posts/ServerPostList";
 
 export default function LatestPostsSection() {
-  return (
-    <Suspense fallback={<LoadingSpinner label="Đang tải bài đăng..." />}>
-      <PostListPage variant="home" />
-    </Suspense>
-  );
+  return <ServerPostList variant="home" />;
 }
