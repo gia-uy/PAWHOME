@@ -1,8 +1,25 @@
 "use client";
 
-import type { ReactNode } from "react";
+import {
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
-import type { ApiFailure } from "@/types/post";
+import type {
+  ApiFailure,
+  PostImage,
+} from "@/types/post";
+
+import type { UploadDto } from "@/types/upload";
+
+import {
+  uploadImage,
+  deletePendingImage,
+  type UploadService,
+} from "@/services/uploadService";
+
+import { useToast } from "@/components/ui/ToastProvider";
 
 import {
   Controller,
@@ -15,6 +32,7 @@ import {
   Select,
   Textarea,
   Button,
+  ImageUploader,
 } from "@/components/ui";
 
 import {
@@ -35,7 +53,9 @@ import {
   petFormResolver,
 } from "@/lib/post-form.resolver";
 
-// Nhãn hiển thị tiếng Việt
+// ============================================
+// 1. NHÃN HIỂN THỊ
+// ============================================
 
 const typeLabels = {
   lost: "Thất lạc",
@@ -89,23 +109,39 @@ const provinceOptions = provinces.map((province) => ({
   label: province.name,
 }));
 
-// Điểm tích hợp quản lý ảnh của TV1-07
+// ============================================
+// 2. INTERFACE VÀ UPLOAD SERVICE
+// ============================================
+
+export type PetImageService = Pick<
+  UploadService,
+  "uploadImage" | "deletePendingImage"
+>;
+
+const defaultImageService: PetImageService = {
+  uploadImage,
+  deletePendingImage,
+};
 
 export interface PetFormImagesProps {
   imageIds: string[];
   onChange: (imageIds: string[]) => void;
   disabled: boolean;
   error?: string;
+
+  onBusyChange?: (busy: boolean) => void;
 }
 
 interface PetFormProps {
   mode: "create" | "edit";
 
   initialValues?: PetFormValues;
+  existingImages?: PostImage[];
+  uploadService?: PetImageService;
 
   onSubmit: (
-  values: PetFormValues
-) => void | ApiFailure | Promise<void | ApiFailure>;
+    values: PetFormValues
+  ) => void | ApiFailure | Promise<void | ApiFailure>;
 
   onCancel: () => void;
 
@@ -116,28 +152,51 @@ interface PetFormProps {
   ) => ReactNode;
 }
 
-// Form dùng chung
+// ============================================
+// 3. PET FORM
+// ============================================
 
 export default function PetForm({
   mode,
   initialValues,
+  existingImages = [],
+  uploadService = defaultImageService,
   onSubmit,
   onCancel,
   submitError,
   renderImages,
 }: PetFormProps) {
+  const { toast } = useToast();
+
+  const [pendingUploads, setPendingUploads] =
+    useState<UploadDto[]>([]);
+
+  const [imageBusy, setImageBusy] =
+    useState(false);
+
+  const [isCanceling, setIsCanceling] =
+    useState(false);
+
+  const imageBusyRef = useRef(false);
+  const cancelingRef = useRef(false);
+  const submitBusyRef = useRef(false);
+
+  const pendingUploadsRef =
+    useRef<UploadDto[]>([]);
+
   const {
-  register,
-  control,
-  handleSubmit,
-  setValue,
-  setError,
-  clearErrors,
-  formState: {
-    errors,
-    isSubmitting,
-  },
-} = useForm<PetFormValues>({
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    getValues,
+    setError,
+    clearErrors,
+    formState: {
+      errors,
+      isSubmitting,
+    },
+  } = useForm<PetFormValues>({
     defaultValues:
       initialValues ?? defaultPetFormValues,
 
@@ -170,37 +229,162 @@ export default function PetForm({
     label: ward.name,
   }));
 
-  async function submitForm(values: PetFormValues) {
-  const result = await onSubmit(values);
+  // ============================================
+  // 4. QUẢN LÝ TRẠNG THÁI UPLOAD
+  // ============================================
 
-  if (result?.success === false) {
-    for (const error of result.errors ?? []) {
-      if (
-        Object.hasOwn(
-          defaultPetFormValues,
-          error.field
-        )
-      ) {
-        setError(
-          error.field as keyof PetFormValues,
-          {
-            type: "server",
-            message: error.message,
+  function handleImageBusyChange(busy: boolean) {
+    imageBusyRef.current = busy;
+    setImageBusy(busy);
+  }
+
+  function updatePendingUploads(items: UploadDto[]) {
+    pendingUploadsRef.current = items;
+    setPendingUploads(items);
+  }
+
+  // ============================================
+  // 5. XỬ LÝ SUBMIT
+  // ============================================
+
+  async function submitForm(values: PetFormValues) {
+    if (
+      imageBusyRef.current ||
+      cancelingRef.current ||
+      submitBusyRef.current
+    ) {
+      return;
+    }
+
+    submitBusyRef.current = true;
+
+    try {
+      const result = await onSubmit(values);
+
+      if (result?.success === false) {
+        for (const error of result.errors ?? []) {
+          if (
+            Object.hasOwn(
+              defaultPetFormValues,
+              error.field
+            )
+          ) {
+            setError(
+              error.field as keyof PetFormValues,
+              {
+                type: "server",
+                message: error.message,
+              }
+            );
           }
-        );
+        }
       }
+
+    } finally {
+      submitBusyRef.current = false;
     }
   }
-}
+
+  // ============================================
+  // 6. XỬ LÝ HỦY VÀ DỌN ẢNH PENDING
+  // ============================================
+
+  async function handleCancel() {
+    if (
+      imageBusyRef.current ||
+      cancelingRef.current ||
+      submitBusyRef.current ||
+      isSubmitting
+    ) {
+      return;
+    }
+
+    cancelingRef.current = true;
+
+    setIsCanceling(true);
+
+    const removedIds = new Set<string>();
+
+    const items = pendingUploadsRef.current;
+
+    let failedCount = 0;
+
+    try {
+      for (const item of items) {
+        if (item.status !== "pending") {
+          continue;
+        }
+
+        try {
+          const result =
+            await uploadService.deletePendingImage(
+              item.imageId
+            );
+
+          if (result.success) {
+            removedIds.add(item.imageId);
+          } else {
+            failedCount++;
+          }
+
+        } catch {
+          failedCount++;
+        }
+      }
+
+      // Loại khỏi form những ảnh đã xóa thành công.
+      updatePendingUploads(
+        items.filter(
+          (item) => !removedIds.has(item.imageId)
+        )
+      );
+
+      setValue(
+        "imageIds",
+        getValues("imageIds").filter(
+          (id) => !removedIds.has(id)
+        )
+      );
+
+      if (failedCount > 0) {
+        toast({
+          type: "error",
+          message:
+            "Một số ảnh tạm chưa được dọn dẹp thành công.",
+        });
+      }
+
+      onCancel();
+
+    } finally {
+      cancelingRef.current = false;
+      setIsCanceling(false);
+    }
+  }
+
+  // ============================================
+  // 7. GIAO DIỆN FORM
+  // ============================================
 
   return (
     <form
       noValidate
-      onSubmit={handleSubmit(submitForm)}
+      onSubmit={(event) => {
+  if (
+    imageBusyRef.current ||
+    cancelingRef.current ||
+    submitBusyRef.current
+  ) {
+    event.preventDefault();
+    return;
+  }
+
+  void handleSubmit(submitForm)(event);
+}}
       className="space-y-6"
     >
       <fieldset
-        disabled={isSubmitting}
+        disabled={isSubmitting || isCanceling}
         className="min-w-0 space-y-6"
       >
         {/* Thông tin bài đăng */}
@@ -235,6 +419,7 @@ export default function PetForm({
                       });
 
                       clearErrors("eventDate");
+
                     } else {
                       setValue("adoptionCondition", "", {
                         shouldDirty: true,
@@ -411,6 +596,7 @@ export default function PetForm({
                                 ...field.value,
                                 color,
                               ]);
+
                             } else {
                               field.onChange(
                                 field.value.filter(
@@ -546,6 +732,7 @@ export default function PetForm({
               {...register("adoptionCondition")}
               label="Điều kiện nhận nuôi"
               placeholder="Các điều kiện dành cho người nhận nuôi..."
+              required
               maxLength={500}
               error={errors.adoptionCondition?.message}
             />
@@ -569,43 +756,75 @@ export default function PetForm({
           <Controller
             name="imageIds"
             control={control}
-            render={({ field }) => (
-              <>
-                {renderImages ? (
-                  renderImages({
-                    imageIds: field.value,
-                    onChange: field.onChange,
-                    disabled: isSubmitting,
-                    error: errors.imageIds?.message,
-                  })
-                ) : (
-                  <div
-                    className="rounded-xl border border-dashed
-                      border-border p-6 text-center"
-                  >
-                    <p className="text-sm text-text">
-                      Đã chọn {field.value.length}/5 ảnh.
-                    </p>
+            render={({ field }) => {
+              // Chỉ giữ các ảnh cũ còn nằm trong form.
+              const selectedExisting =
+                existingImages.filter((item) =>
+                  field.value.includes(item.imageId)
+                );
 
-                    <p className="mt-2 text-xs text-text-muted">
-                      Chức năng tải ảnh chưa được tích hợp.
-                    </p>
-                  </div>
-                )}
+              // Các ảnh mới đã upload thành công.
+              const selectedNew =
+                pendingUploads.filter((item) =>
+                  field.value.includes(item.imageId)
+                );
 
-                {!renderImages && errors.imageIds?.message && (
-                  <p
-                    role="alert"
-                    className="text-xs text-danger"
-                  >
-                    {errors.imageIds.message}
-                  </p>
-                )}
-              </>
-            )}
+              // Giữ khả năng sử dụng renderer tùy chỉnh.
+              if (renderImages) {
+  return (
+    <>
+      {renderImages({
+        imageIds: field.value,
+        onChange: field.onChange,
+        disabled: isSubmitting || isCanceling,
+        error: errors.imageIds?.message,
+        onBusyChange: handleImageBusyChange,
+      })}
+    </>
+  );
+}
+
+              return (
+                <ImageUploader
+                  purpose="post"
+                  maxFiles={5}
+                  value={selectedNew}
+                  existingImages={selectedExisting}
+                  service={uploadService}
+                  disabled={
+                    isSubmitting || isCanceling
+                  }
+                  error={errors.imageIds?.message}
+                  onBusyChange={handleImageBusyChange}
+                  onChange={(items) => {
+                    updatePendingUploads(items);
+
+                    field.onChange([
+                      ...selectedExisting.map(
+                        (item) => item.imageId
+                      ),
+                      ...items.map(
+                        (item) => item.imageId
+                      ),
+                    ]);
+
+                    clearErrors("imageIds");
+                  }}
+                  onRemoveExisting={(imageId) => {
+                    field.onChange(
+                      field.value.filter(
+                        (id) => id !== imageId
+                      )
+                    );
+                  }}
+                />
+              );
+            }}
           />
         </section>
       </fieldset>
+
+      {/* Thông báo lỗi submit */}
 
       {submitError && (
         <p
@@ -619,26 +838,45 @@ export default function PetForm({
 
       {/* Nút thao tác */}
 
-      <div
-        className="flex flex-wrap justify-end gap-3"
-      >
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isSubmitting}
-          onClick={onCancel}
-        >
-          Hủy
-        </Button>
+      <div className="space-y-3">
+        {imageBusy && (
+          <p
+            role="status"
+            className="text-right text-sm text-text-muted"
+          >
+            Vui lòng chờ ảnh được xử lý xong.
+          </p>
+        )}
 
-        <Button
-          type="submit"
-          isLoading={isSubmitting}
+        <div
+          className="flex flex-wrap justify-end gap-3"
         >
-          {mode === "create"
-            ? "Đăng bài"
-            : "Lưu thay đổi"}
-        </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={
+              isSubmitting ||
+              imageBusy ||
+              isCanceling
+            }
+            isLoading={isCanceling}
+            onClick={() => {
+              void handleCancel();
+            }}
+          >
+            Hủy
+          </Button>
+
+          <Button
+            type="submit"
+            disabled={imageBusy || isCanceling}
+            isLoading={isSubmitting}
+          >
+            {mode === "create"
+              ? "Đăng bài"
+              : "Lưu thay đổi"}
+          </Button>
+        </div>
       </div>
     </form>
   );

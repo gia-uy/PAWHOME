@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 
 import PetForm, {
   type PetFormImagesProps,
+  type PetImageService,
 } from "@/components/posts/PetForm";
 
 import {
@@ -38,6 +39,7 @@ interface EditPostViewProps {
   postId: string;
 
   service: OwnerPostService;
+  uploadService?: PetImageService;
 
   renderImages?: (
     props: PetFormImagesProps & {
@@ -59,6 +61,7 @@ interface LoadResult {
 export default function EditPostView({
   postId,
   service,
+  uploadService,
   renderImages,
 }: EditPostViewProps) {
   const router = useRouter();
@@ -272,21 +275,23 @@ export default function EditPostView({
       )}
 
       <PetForm
-        key={`${postId}-${attempt}`}
-        mode="edit"
-        initialValues={initialValues}
-        onSubmit={handleUpdate}
-        onCancel={() => router.push("/my-posts")}
-        submitError={submitError}
-        renderImages={
-          renderImages
-            ? (props) => renderImages({
-                ...props,
-                existingImages: post.images,
-              })
-            : undefined
-        }
-      />
+  key={`${postId}-${attempt}`}
+  mode="edit"
+  initialValues={initialValues}
+  existingImages={post.images}
+  uploadService={uploadService}
+  onSubmit={handleUpdate}
+  onCancel={() => router.push("/my-posts")}
+  submitError={submitError}
+  renderImages={
+    renderImages
+      ? (props) => renderImages({
+          ...props,
+          existingImages: post.images,
+        })
+      : undefined
+  }
+/>
     </main>
   );
 }

@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 
 import PetForm, {
   type PetFormImagesProps,
+  type PetImageService,
 } from "@/components/posts/PetForm";
 
 import {
@@ -26,6 +27,7 @@ import {
 
 interface CreatePostViewProps {
   service: OwnerPostService;
+  uploadService?: PetImageService;
 
   onCancel: () => void;
 
@@ -36,6 +38,7 @@ interface CreatePostViewProps {
 
 export default function CreatePostView({
   service,
+  uploadService,
   onCancel,
   renderImages,
 }: CreatePostViewProps) {
@@ -113,11 +116,12 @@ export default function CreatePostView({
 
       <PetForm
         mode="create"
+        uploadService={uploadService}
         onSubmit={handleCreate}
         onCancel={onCancel}
         submitError={submitError}
         renderImages={renderImages}
-      />
+/>
     </main>
   );
 }
