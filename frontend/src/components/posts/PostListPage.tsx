@@ -193,7 +193,9 @@ export function PostListPage({ type, variant = "category" }: PostListPageProps) 
         )}
       </div>
 
-      <PostFilters key={`${rawQuery}:${formVersion}`} query={query} onApply={apply} onReset={reset} />
+      {!home && (
+  <PostFilters key={`${rawQuery}:${formVersion}`} query={query} onApply={apply} onReset={reset} />
+)}
 
       {!result ? (
         <LoadingSpinner label="Đang tải bài đăng..." />
