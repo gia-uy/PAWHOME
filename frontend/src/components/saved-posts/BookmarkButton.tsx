@@ -223,15 +223,15 @@ toast({
         )}
 
         {variant === "button" && (
-          <span>
+            <span>
             {pending
-              ? "Đang xử lý..."
-              : statusError
-                ? "Thử lại"
-                : isSaved
-                  ? "Đã lưu"
-                  : "Lưu bài đăng"}
-          </span>
+                ? "Đang xử lý..."
+                : statusError
+                    ? "Thử lại"
+                    : isSaved
+                        ? "Đã lưu"
+                        : "Lưu bài"}
+            </span>
         )}
       </button>
 
