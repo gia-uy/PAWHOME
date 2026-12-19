@@ -8,7 +8,7 @@ Phiên bản 1.4 • Uy (TV1) và Diệp (TV2) • Kế hoạch 10 ngày
 
 # 1. Quy ước Database
 
-MongoDB Atlas Free + Mongoose 9.x, database Production pawhome; dev riêng pawhome_tv1_dev, pawhome_tv2_dev, tích hợp pawhome_integration. Tên Model số ít PascalCase; collection chữ thường số nhiều chỉ định rõ. Field camelCase. ObjectId dùng cho khóa và tham chiếu; API trả \_id/ID dạng String. Date lưu UTC, UI theo giờ Việt Nam; thời gian API ISO 8601 (eventDate là ngày nghiệp vụ, ví dụ YYYY-MM-DD). Dùng timestamps createdAt/updatedAt cho đối tượng cần cập nhật, trường nào chỉ có createdAt thì giữ như bảng. Soft delete dữ liệu nghiệp vụ bằng deletedAt; SavedPosts bỏ lưu là xóa cứng bản ghi liên kết. Không lưu mật khẩu, token nguyên văn. Ràng buộc quyền thực hiện tại service/middleware, không chỉ ở FE.
+MongoDB Atlas Free + Mongoose 9.x, database Production pawhome; dev riêng pawhome_tv1_dev, pawhome_tv2_dev, tích hợp pawhome_integration. Tên Model số ít PascalCase; collection chữ thường số nhiều chỉ định rõ. Field camelCase. ObjectId dùng cho khóa và tham chiếu; API trả \_id/ID dạng String. Date lưu UTC, UI theo giờ Việt Nam; thời gian API ISO 8601 (eventDate là ngày nghiệp vụ, ví dụ YYYY-MM-DD). Dùng timestamps createdAt/updatedAt cho đối tượng cần cập nhật, trường nào chỉ có createdAt thì giữ như bảng. Soft delete dữ liệu nghiệp vụ bằng deletedAt, ngoại trừ Comments và SavedPosts. Comments sử dụng Hard Delete; xóa bình luận gốc đồng thời xóa toàn bộ replies thuộc thread trong transaction. SavedPosts bỏ lưu là xóa cứng bản ghi liên kết. Không lưu mật khẩu, token nguyên văn. Ràng buộc quyền thực hiện tại service/middleware, không chỉ ở FE.
 
 Trang /about (SSG, Uy) chỉ đọc nội dung tĩnh từ mã nguồn; không truy vấn MongoDB, không lưu hướng dẫn thành Collection, không có dữ liệu riêng tư. Giữ nguyên 11 Collection. Các luồng sử dụng Guest/User/Admin tham chiếu tài liệu 01 mục 19; dữ liệu và quyền của từng nghiệp vụ vẫn theo các Schema dưới đây. Mục 20 tài liệu 01 đặc tả UF-01–UF-24, chỉ diễn giải thao tác trên Schema hiện có; Guest không có bản ghi hoặc role riêng. Không thay đổi field, index hay Collection.
 
@@ -101,10 +101,15 @@ Chủ bài chỉnh sửa nội dung, xóa mềm, active ↔ completed. Admin ẩ
 | content              | String        | Plain text, trim, 1–500 ký tự                          |
 | parentId             | ObjectId/null | null: gốc; nếu reply, luôn trỏ comment gốc cùng bài    |
 | replyToUserId        | ObjectId/null | User được trả lời thuộc thread; null nếu bình luận gốc |
-| deletedAt            | Date/null     | Xóa mềm                                                |
 | createdAt, updatedAt | Date          | timestamps                                             |
 
-Tối đa một cấp reply. Reply của reply vẫn dùng parentId của gốc, hiển thị @Tên người được trả lời. Public đọc; đăng nhập mới tạo; người viết sửa/xóa bản thân; Admin xóa vi phạm, không sửa nội dung. Không ảnh, reaction hoặc realtime. Root mới trước; reply cũ trước, tải khi mở, phân trang 12. Root xóa có reply còn sống: hiển thị “Bình luận đã bị xóa”, giữ reply; root không có reply và reply đã xóa thì ẩn. Không hiển thị nội dung gốc đã xóa, không để tác giả gốc xóa reply người khác. Bài ẩn/xóa không công khai comment. replyCount/replyToUser/isEdited là DTO tính từ dữ liệu hiện có, không thêm field DB; isEdited dựa trên sửa nội dung (lưu ý không nhầm timestamp do soft delete). commentCount đếm mọi root/reply chưa xóa; không đếm placeholder root đã xóa. replyCount chỉ đếm reply chưa xóa.
+Tối đa một cấp reply. Reply của reply vẫn dùng parentId của gốc, hiển thị @Tên người được trả lời. Public đọc; đăng nhập mới tạo; người viết sửa/xóa bình luận của chính mình; Admin xóa vi phạm, không sửa nội dung. Không ảnh, reaction hoặc realtime. Root mới trước; reply cũ trước, tải khi mở, phân trang mặc định 12.
+
+Comments sử dụng Hard Delete (xóa cứng), không lưu deletedAt và không hỗ trợ khôi phục. Khi xóa reply, chỉ xóa bản ghi reply đó. Khi xóa bình luận gốc, xóa đồng thời bản ghi gốc và toàn bộ replies thuộc cùng thread, kể cả replies của người dùng khác. Thực hiện xóa toàn bộ thread trong transaction để đảm bảo tính nhất quán và không tạo bản ghi mồ côi. Người viết không được trực tiếp sửa/xóa bình luận của người khác; việc xóa replies liên quan khi xóa bình luận gốc là ngoại lệ theo quy tắc nghiệp vụ. Admin xóa bình luận theo cùng quy tắc.
+
+Không hiển thị placeholder của bình luận đã xóa. Không tạo reply khi bình luận gốc không tồn tại. Kiểm tra quyền, quan hệ cùng bài và tính nhất quán khi tạo reply hoặc xóa thread đồng thời. Bài ẩn/xóa không công khai comment.
+
+replyCount/replyToUser/isEdited là DTO tính từ dữ liệu hiện có, không thêm field DB; isEdited dựa trên việc sửa nội dung, không cập nhật updatedAt khi nội dung không thay đổi. commentCount đếm tổng số bản ghi root/reply còn tồn tại của bài đăng. replyCount đếm số reply còn tồn tại thuộc bình luận gốc.
 
 # 5. SavedPosts – Uy
 
@@ -269,7 +274,7 @@ Index hỗ trợ truy vấn public posts (type/status/visibility, thời gian, s
 | Reports                 | 4                         | Diệp          |
 | Uploads                 | Đủ ảnh hợp lệ cho fixture | Uy            |
 
-User mẫu đã verified trừ tài khoản riêng kiểm thử verification; có tài khoản locked; bài active/completed/hidden và cặp matching; root/reply, text/image/read/unread, report nhiều trạng thái. Seed index do Diệp điều phối users + uploads trước posts, sau đó dữ liệu liên kết; dùng npm run seed; không chạy phá hủy Production. Token không cần seed thật; tạo qua luồng xác thực. Test ownership, unique, validation, soft delete, query, TTL/hết hạn và dữ liệu riêng tư. Mock FE phải theo DTO của tài liệu 03, không trả toàn bộ Model.
+User mẫu đã verified trừ tài khoản riêng kiểm thử verification; có tài khoản locked; bài active/completed/hidden và cặp matching; root/reply, text/image/read/unread, report nhiều trạng thái. Seed index do Diệp điều phối users + uploads trước posts, sau đó dữ liệu liên kết; dùng npm run seed; không chạy phá hủy Production. Token không cần seed thật; tạo qua luồng xác thực. Test ownership, unique, validation, soft delete, hard delete Comments, cascade delete root/replies, transaction/rollback, query, TTL/hết hạn và dữ liệu riêng tư. Mock FE phải theo DTO của tài liệu 03, không trả toàn bộ Model.
 
 # 15. Validation, mã khu vực và quy tắc dữ liệu
 
