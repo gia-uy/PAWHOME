@@ -247,8 +247,8 @@ export default function EditPostView({
 
   return (
     <main
-      className="mx-auto w-full max-w-4xl
-        px-4 py-8 sm:px-6 lg:py-12"
+      className="mx-auto w-full max-w-[1440px]
+        px-4 py-8 sm:px-6 lg:px-20 lg:py-12"
     >
       <div className="mb-8 space-y-2">
         <h1
