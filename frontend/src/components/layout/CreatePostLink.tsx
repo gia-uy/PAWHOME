@@ -31,14 +31,14 @@ export function CreatePostLinkProvider({
   );
 }
 
-export default function CreatePostLink({ className }: { className: string }) {
+export default function CreatePostLink({ className, label = "Đăng bài" }: { className: string; label?: string }) {
   const { isAuthenticated, isLoading } = useContext(CreatePostLinkContext);
   const [isOpen, setIsOpen] = useState(false);
 
   const content = (
     <>
       <Plus size={19} aria-hidden="true" />
-      Đăng bài
+      {label}
     </>
   );
 
