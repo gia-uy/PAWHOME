@@ -14,7 +14,9 @@ export function createPublicPostRouter(dependencies) {
 
     router.get("/", controller.getPosts);
 
-    router.get("/:id", controller.getPostById);
+router.get("/:id/matches", controller.getPostMatches);
+
+router.get("/:id", controller.getPostById);
 
     return router;
 }
@@ -75,6 +77,14 @@ export function createPostRouter({
     requireAuth,
     mutationController.update
   );
+
+  // PATCH /api/posts/:id/status
+router.patch(
+  "/:id/status",
+  privateNoStore,
+  requireAuth,
+  mutationController.updateStatus
+);
 
   // DELETE /api/posts/:id
   router.delete(

@@ -39,6 +39,7 @@ interface PostDetailViewProps {
   children?: ReactNode;
   contactAction?: ReactNode;
   reportAction?: ReactNode;
+  matching?: ReactNode;
 }
 
 const categoryPaths: Record<PostType, string> = {
@@ -84,6 +85,7 @@ export function PostDetailView({
   children,
   contactAction,
   reportAction,
+  matching,
 }: PostDetailViewProps) {
   const species =
     post.species === "other"
@@ -421,8 +423,11 @@ export function PostDetailView({
         </div>
       </div>
 
-      {/* Comments and other detail sections */}
-      {children}
+      {/* Pet Matching */}
+{matching}
+
+{/* Comments and other detail sections */}
+{children}
 
     </section>
   );

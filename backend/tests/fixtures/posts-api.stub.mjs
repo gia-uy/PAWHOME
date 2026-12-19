@@ -8,6 +8,28 @@ const PORT = 5001;
 
 let revision = 1;
 
+let matchingMode = "normal";
+
+const matchingFixtures = {
+    "300000000000000000000001": [
+        ["300000000000000000000002", 100],
+        ["300000000000000000000005", 60],
+    ],
+    "300000000000000000000002": [
+        ["300000000000000000000001", 100],
+        ["300000000000000000000008", 60],
+    ],
+    "300000000000000000000005": [
+        ["300000000000000000000001", 60],
+    ],
+    "300000000000000000000008": [
+        ["300000000000000000000002", 60],
+    ],
+    "30000000000000000000000a": [
+        ["300000000000000000000002", 60],
+    ],
+};
+
 const target = mockPosts.find(
     (post) =>
         post.type === "lost" &&
@@ -131,6 +153,88 @@ const server = createServer((req, res) => {
             totalPages: Math.ceil(total / limit),
         });
     }
+
+    // Điều chỉnh chế độ Matching khi kiểm thử.
+if (
+    req.method === "POST" &&
+    url.pathname === "/__fixture/matching-mode"
+) {
+    const mode = url.searchParams.get("mode");
+
+    if (
+        !["normal", "empty", "error", "slow"]
+            .includes(mode)
+    ) {
+        return send(res, 400, {
+            success: false,
+            data: null,
+            code: "VALIDATION_ERROR",
+            message: "Chế độ kiểm thử không hợp lệ.",
+        });
+    }
+
+    matchingMode = mode;
+
+    return success(res, { matchingMode });
+}
+
+// Fixture API Matching.
+const matchingRoute = url.pathname.match(
+    /^\/api\/posts\/([0-9a-f]{24})\/matches$/i
+);
+
+if (req.method === "GET" && matchingRoute) {
+    res.setHeader("Cache-Control", "no-store");
+
+    const postId = matchingRoute[1];
+    const posts = getPosts();
+
+    const source = posts.find(
+        (post) => post._id === postId
+    );
+
+    if (!source) {
+        return notFound(res);
+    }
+
+    if (
+        source.type === "adoption" ||
+        matchingMode === "empty"
+    ) {
+        return success(res, { items: [] });
+    }
+
+    if (matchingMode === "error") {
+        return send(res, 500, {
+            success: false,
+            data: null,
+            code: "INTERNAL_ERROR",
+            message: "Không thể tải gợi ý tương đồng.",
+        });
+    }
+
+    const items = (
+        matchingFixtures[postId] ?? []
+    ).flatMap(([id, matchScore]) => {
+        const post = posts.find(
+            (item) => item._id === id
+        );
+
+        return post
+            ? [{ post, matchScore }]
+            : [];
+    });
+
+    if (matchingMode === "slow") {
+        setTimeout(() => {
+            success(res, { items });
+        }, 2500);
+
+        return;
+    }
+
+    return success(res, { items });
+}
 
     if (
         req.method === "GET" &&

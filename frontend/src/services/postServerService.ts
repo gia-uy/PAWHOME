@@ -5,6 +5,7 @@ import type {
   Paged,
   PostDto,
   PostType,
+  PostMatchesResult,
 } from "@/types/post";
 
 // Gọi API công khai từ Next.js Server
@@ -133,4 +134,44 @@ export async function getServerPostById(
       cache: "no-store",
     }
   );
+}
+// SSR: Gợi ý thú cưng tương đồng
+export async function getServerPostMatches(
+  id: string
+): Promise<ApiResponse<PostMatchesResult>> {
+  if (!/^[0-9a-fA-F]{24}$/.test(id)) {
+    return {
+      success: false,
+      data: null,
+      code: "VALIDATION_ERROR",
+      message: "ID bài đăng không hợp lệ.",
+      errors: [
+        {
+          field: "id",
+          message: "ID bài đăng không hợp lệ.",
+        },
+      ],
+    };
+  }
+
+  const result = await fetchPublic<PostMatchesResult>(
+    `/api/posts/${encodeURIComponent(id)}/matches`,
+    {
+      cache: "no-store",
+    }
+  );
+
+  if (
+    result.success &&
+    !Array.isArray(result.data.items)
+  ) {
+    return {
+      success: false,
+      data: null,
+      code: "INTERNAL_ERROR",
+      message: "Dữ liệu gợi ý không hợp lệ.",
+    };
+  }
+
+  return result;
 }

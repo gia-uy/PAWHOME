@@ -8,6 +8,10 @@ import assert from "node:assert/strict";
 import express from "express";
 
 import {
+  validateUpdatePostStatus,
+} from "../src/validators/post.validator.js";
+
+import {
   createPostRouter,
 } from "../src/routes/post.routes.js";
 
@@ -35,7 +39,7 @@ class FixtureAppError extends Error {
 function fixtureRequireAuth(req, res, next) {
   const actor = req.headers["x-test-actor"];
 
-  if (!["owner", "other"].includes(actor)) {
+  if (!["owner", "other", "admin"].includes(actor)) {
     return res.status(401).json({
       success: false,
       data: null,
@@ -45,9 +49,9 @@ function fixtureRequireAuth(req, res, next) {
   }
 
   req.user = {
-    id: actor === "owner" ? OWNER : OTHER,
-    role: "user",
-  };
+  id: actor === "owner" ? OWNER : OTHER,
+  role: actor === "admin" ? "admin" : "user",
+};
 
   return next();
 }
@@ -88,6 +92,53 @@ function makeDto(authorId, title) {
 
 // Mutation Service giả lập để kiểm thử HTTP
 const mutationDependencies = {
+    async updatePostStatus(authorId, postId, body) {
+  calls.push({
+    method: "PATCH_STATUS",
+    authorId,
+    postId,
+    body,
+  });
+
+  if (failure) {
+    throw failure;
+  }
+
+  const validation = validateUpdatePostStatus(body);
+
+  if (!validation.valid) {
+    throw new FixtureAppError(
+      400,
+      "VALIDATION_ERROR",
+      "Dữ liệu không hợp lệ.",
+      validation.errors
+    );
+  }
+
+  if (postId !== POST_ID) {
+    throw new FixtureAppError(
+      404,
+      "NOT_FOUND",
+      "Không tìm thấy bài đăng."
+    );
+  }
+
+  if (authorId !== OWNER) {
+    throw new FixtureAppError(
+      403,
+      "FORBIDDEN",
+      "Không có quyền cập nhật trạng thái."
+    );
+  }
+
+  return {
+    ...makeDto(
+      authorId,
+      "Bài đăng kiểm thử PawHome"
+    ),
+    status: validation.data.status,
+  };
+},
   async createPost(authorId, body) {
     calls.push({
       method: "POST",
@@ -463,6 +514,148 @@ test("Loi he thong tra ve 500 an toan", async () => {
     "",
     "owner",
     { title: "Tìm bé Mướp" }
+  );
+
+  assert.equal(result.status, 500);
+  assert.equal(result.body.code, "INTERNAL_ERROR");
+
+  assert.equal(
+    JSON.stringify(result.body).includes(
+      "Internal database information"
+    ),
+    false
+  );
+});
+// 13. Chủ bài hoàn thành và mở lại bài
+test("PATCH status thanh cong tra ve 200", async () => {
+  for (const status of ["completed", "active"]) {
+    const payload = { status };
+
+    const result = await request(
+      "PATCH",
+      `/${POST_ID}/status`,
+      "owner",
+      payload
+    );
+
+    assert.equal(result.status, 200);
+    assert.equal(result.body.success, true);
+    assert.equal(result.body.data.status, status);
+    assert.equal(result.body.data.authorId, OWNER);
+    assert.equal(result.body.data.isHidden, false);
+    assert.equal(result.body.data.deletedAt, null);
+
+    assert.deepEqual(calls.at(-1), {
+      method: "PATCH_STATUS",
+      authorId: OWNER,
+      postId: POST_ID,
+      body: payload,
+    });
+
+    assert.match(
+      result.headers.get("cache-control"),
+      /private/
+    );
+
+    assert.match(
+      result.headers.get("cache-control"),
+      /no-store/
+    );
+  }
+});
+
+// 14. Guest không được cập nhật
+test("Khach cap nhat status tra ve 401", async () => {
+  const result = await request(
+    "PATCH",
+    `/${POST_ID}/status`,
+    null,
+    { status: "completed" }
+  );
+
+  assert.equal(result.status, 401);
+  assert.equal(result.body.code, "UNAUTHORIZED");
+  assert.equal(calls.length, 0);
+});
+
+// 15. User và Admin không được đổi status bài người khác
+test("Nguoi khong so huu bai tra ve 403", async () => {
+  for (const actor of ["other", "admin"]) {
+    const result = await request(
+      "PATCH",
+      `/${POST_ID}/status`,
+      actor,
+      { status: "completed" }
+    );
+
+    assert.equal(result.status, 403);
+    assert.equal(result.body.code, "FORBIDDEN");
+    assert.equal(calls.at(-1).authorId, OTHER);
+  }
+});
+
+// 16. ID không hợp lệ
+test("PATCH status ID sai tra ve 400", async () => {
+  const result = await request(
+    "PATCH",
+    "/invalid-id/status",
+    "owner",
+    { status: "completed" }
+  );
+
+  assert.equal(result.status, 400);
+  assert.equal(result.body.code, "VALIDATION_ERROR");
+  assert.equal(calls.length, 0);
+});
+
+// 17. Body không hợp lệ
+test("PATCH status body sai tra ve 400", async () => {
+  for (const body of [
+    {},
+    { status: "pending" },
+    { status: "completed", isHidden: false },
+    { status: "active", authorId: OTHER },
+  ]) {
+    const result = await request(
+      "PATCH",
+      `/${POST_ID}/status`,
+      "owner",
+      body
+    );
+
+    assert.equal(result.status, 400);
+    assert.equal(result.body.success, false);
+    assert.equal(result.body.code, "VALIDATION_ERROR");
+    assert.ok(result.body.errors.length > 0);
+  }
+});
+
+// 18. Bài không tồn tại
+test("PATCH status bai khong ton tai tra ve 404", async () => {
+  const missingId = "300000000000000000000002";
+
+  const result = await request(
+    "PATCH",
+    `/${missingId}/status`,
+    "owner",
+    { status: "completed" }
+  );
+
+  assert.equal(result.status, 404);
+  assert.equal(result.body.code, "NOT_FOUND");
+});
+
+// 19. Không lộ thông tin lỗi hệ thống
+test("PATCH status loi he thong tra ve 500", async () => {
+  failure = new Error(
+    "Internal database information"
+  );
+
+  const result = await request(
+    "PATCH",
+    `/${POST_ID}/status`,
+    "owner",
+    { status: "completed" }
   );
 
   assert.equal(result.status, 500);

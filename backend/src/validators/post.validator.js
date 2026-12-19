@@ -332,3 +332,28 @@ export function validateOwnerPostListQuery(query = {}) {
         []
     );
 }
+
+// PATCH /api/posts/:id/status
+export function validateUpdatePostStatus(body) {
+  if (!isObject(body)) {
+    return result(null, [
+      {
+        field: "body",
+        message: "Body phải là JSON object.",
+      },
+    ]);
+  }
+
+  const errors = [];
+
+  rejectUnknown(body, ["status"], errors);
+
+  const status = readEnum(
+    body,
+    "status",
+    POST_STATUSES,
+    errors
+  );
+
+  return result({ status }, errors);
+}
