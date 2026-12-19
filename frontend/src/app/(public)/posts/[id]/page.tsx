@@ -1,5 +1,9 @@
+
 import { notFound } from "next/navigation";
+
 import { getServerPostById } from "@/services/postServerService";
+
+import { PostDetailView } from "@/components/posts/PostDetailView";
 
 export const dynamic = "force-dynamic";
 
@@ -25,17 +29,5 @@ export default async function PostDetailPage({
     throw new Error("Không thể tải chi tiết bài đăng.");
   }
 
-  const post = result.data;
-
-  return (
-    <section className="mx-auto w-full max-w-[1440px] px-4 py-12 sm:px-6 lg:px-20">
-      <h1 className="font-heading text-3xl font-extrabold text-text">
-        {post.title}
-      </h1>
-
-      <p className="mt-4 whitespace-pre-wrap font-sans text-text">
-        {post.description}
-      </p>
-    </section>
-  );
+  return <PostDetailView post={result.data} />;
 }
