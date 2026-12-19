@@ -187,6 +187,8 @@ Express sau khi tạo/sửa/xóa/ẩn/hiện/đổi trạng thái bài đăng th
 
 Không cache dùng chung: AuthContext, profile, saved state, my-posts, chat/lịch sử, unread count, admin, token/quyền. Uy setup SSR/ISR/SSG ngày 3, Revalidation ngày 4; cả hai build và kiểm thử ngày 9.
 
+Comment Service kích hoạt revalidation tag posts sau khi tạo hoặc xóa bình luận thành công và transaction đã commit (nếu sử dụng transaction), nhằm đồng bộ commentCount trên danh sách bài đăng công khai.
+
 # 12. Tính năng khác biệt – gợi ý tương đồng
 
 Chỉ đối chiếu lost ↔ found (không adoption), cùng loài (other phải trùng customSpecies sau chuẩn hóa), ứng viên active, không ẩn/xóa, không phải bài hiện tại; ngày tìm thấy không trước ngày thất lạc. Backend JavaScript + MongoDB, tính khi gọi GET /api/posts/:id/matches, không lưu điểm, tối đa 5 bài, từ 60/100, xếp điểm cao trước. Uy, ngày 7.
@@ -370,7 +372,7 @@ Người đăng tạo adoption → người quan tâm vào /adoption, lọc, m�
 
 ## 19.6. Tương tác, lưu và chia sẻ
 
-Tại /posts/\[id\], User bình luận hoặc trả lời một cấp; chỉ sửa/xóa nội dung mình viết; root bị xóa còn reply hiển thị placeholder. Lưu/bỏ lưu bài → /saved xem danh sách; chỉ hiển thị bài còn công khai, có thể xem bài completed. Chia sẻ URL không yêu cầu đăng nhập. Khi thao tác lỗi, hiển thị thông báo, không báo thành công giả.
+Tại /posts/\[id\], User bình luận hoặc trả lời một cấp; chỉ sửa/xóa nội dung mình viết. Comments sử dụng Hard Delete: xóa bình luận gốc sẽ xóa toàn bộ replies thuộc thread, xóa reply chỉ xóa bản ghi reply đó. Không hiển thị placeholder và không hỗ trợ khôi phục bình luận. Lưu/bỏ lưu bài → /saved xem danh sách; chỉ hiển thị bài còn công khai, có thể xem bài completed. Chia sẻ URL không yêu cầu đăng nhập. Khi thao tác lỗi, hiển thị thông báo, không báo thành công giả.
 
 ## 19.7. Liên hệ và trò chuyện
 
@@ -532,9 +534,9 @@ Guest là trạng thái chưa đăng nhập, không phải Role hoặc Collectio
 
 **Luồng chính:** Đọc root → mở trả lời nếu có. User nhập nội dung → Gửi; hoặc bấm Trả lời → nhập nội dung → gửi parentId của root và replyToUserId phù hợp → cập nhật danh sách/count. Chủ bình luận có thể Sửa/Xóa.
 
-**Thành công:** Ở lại chi tiết, root mới trước, reply cũ trước; hiển thị nội dung đã cập nhật. Xóa root có reply sống: placeholder, giữ reply; xóa leaf thì ẩn.
+**Thành công:** Ở lại chi tiết, root mới trước, reply cũ trước; hiển thị nội dung đã cập nhật. Xóa bình luận gốc sẽ xóa cứng cả root và toàn bộ replies thuộc thread; xóa reply chỉ xóa reply được chọn. Không hiển thị placeholder. Cập nhật commentCount và replyCount đúng số bản ghi còn tồn tại.
 
-**Nhánh lỗi / hủy:** Guest bấm gửi/trả lời → UF-01. Nội dung rỗng/quá 500 ký tự, root đã xóa, sai quyền, bài ẩn/xóa hoặc API lỗi → báo lỗi, không thêm dữ liệu giả. Không ảnh/reaction.
+**Nhánh lỗi / hủy:** Guest bấm gửi/trả lời → UF-01. Nội dung rỗng/quá 500 ký tự, root không tồn tại, sai quyền, bài ẩn/xóa hoặc API lỗi → báo lỗi, không thêm dữ liệu giả. Hủy xóa hoặc transaction thất bại: giữ nguyên dữ liệu. Không ảnh/reaction.
 
 **Kỹ thuật:** GET/POST /api/posts/:id/comments; GET /api/comments/:id/replies; PATCH/DELETE /api/comments/:id.
 
@@ -650,11 +652,11 @@ Guest là trạng thái chưa đăng nhập, không phải Role hoặc Collectio
 
 **Bắt đầu:** Admin vào Sidebar Bình luận → /admin/comments.
 
-**Luồng chính:** Tìm/lọc theo nội dung, bài hoặc người viết → chọn bình luận → bấm Xóa → xác nhận → BE kiểm quyền và soft delete → cập nhật danh sách.
+**Luồng chính:** Tìm/lọc theo nội dung, bài hoặc người viết → chọn bình luận → bấm Xóa → xác nhận → BE kiểm quyền Admin và thực hiện Hard Delete. Khi xóa root, xóa đồng thời toàn bộ replies thuộc thread trong transaction; khi xóa reply, chỉ xóa bản ghi được chọn → cập nhật danh sách.
 
-**Thành công:** Ở lại /admin/comments; phía public không còn nội dung đã xóa, giữ placeholder root nếu còn reply; count đúng quy ước.
+**Thành công:** Ở lại /admin/comments; phía public không còn bình luận đã xóa. Nếu root bị xóa, toàn bộ replies thuộc thread cũng biến mất. Không hiển thị placeholder; commentCount và replyCount cập nhật đúng.
 
-**Nhánh lỗi / hủy:** Không có quyền/hủy/API lỗi: không thay đổi; không chỉnh sửa nội dung người khác, không xóa reply sống chỉ vì root bị xóa.
+**Nhánh lỗi / hủy:** Không có quyền/hủy/API lỗi/transaction thất bại: không thay đổi dữ liệu, không chỉnh sửa nội dung của người khác, không tạo reply mồ côi.
 
 **Kỹ thuật:** GET /api/admin/comments; DELETE /api/admin/comments/:id.
 

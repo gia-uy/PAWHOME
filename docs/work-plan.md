@@ -133,9 +133,9 @@ Ngày 1 cả hai thống nhất interface v1.4 và fixture; ngày 2 Uy bàn giao
 | Thực hiện / file      | /posts/\[id\], Comment Model/route/controller/service, comments.mock.ts/comment.ts; list/root/replies/create/edit/delete; hiển thị ảnh/thông tin, share link.             |
 | Cung cấp              | Comments API, DTO, commentCount; UI thread một cấp.                                                                                                                       |
 | Cần lấy / Mock        | AuthContext/middleware/Axios của Diệp ngày 2–3; dùng Mock Auth và comment data. Contact/Report tích hợp ở TV1-10.                                                         |
-| Yêu cầu Mock          | DTO author, parentId, replyToUserId/replyToUser, replyCount, isEdited; root mới trước/reply cũ trước; trường hợp root xóa còn reply, guest chỉ đọc, lỗi 403, 500, rỗng.   |
-| Tích hợp / đạt        | Ngày 5 API thật, giới hạn 1–500, không reply nhiều cấp, không sửa/xóa người khác; placeholder gốc bị xóa; ẩn comment của bài hidden/deleted; cập nhật UI không Socket.IO. |
-| Interface / Mock v1.4 | Comment DTO có isDeleted; root tombstone không lộ author/content, commentCount chỉ đếm bản ghi chưa xóa; mock root/reply/placeholder. Ghép API auth ngày 3–5.             |
+| Yêu cầu Mock          | DTO author, parentId, replyToUserId/replyToUser, replyCount, isEdited; root mới trước/reply cũ trước; xóa root đồng thời xóa toàn bộ replies thuộc thread, xóa reply chỉ xóa bản ghi được chọn; guest chỉ đọc, lỗi 403, 404, 500, rỗng |
+| Tích hợp / đạt        | Ngày 5 API thật, giới hạn 1–500, không reply nhiều cấp, không trực tiếp sửa/xóa bình luận người khác. Hard Delete root và toàn bộ replies trong transaction; xóa reply riêng lẻ; không tạo reply mồ côi; count chính xác, không placeholder. Ẩn comment của bài hidden/deleted; cập nhật UI không Socket.IO. |
+| Interface / Mock v1.4 | CommentDto không có isDeleted/deletedAt; DELETE trả commentId, deleted, deletedCount. commentCount và replyCount chỉ đếm các bản ghi còn tồn tại; mock root/reply, cascade delete, ownership và đồng bộ count. Ghép API auth ngày 3–5. |
 
 ## TV1-09. Lưu bài, SavedPosts (Ngày 6)
 
@@ -177,8 +177,8 @@ Ngày 1 cả hai thống nhất interface v1.4 và fixture; ngày 2 Uy bàn giao
 | Thực hiện / file      | /admin/posts, /admin/comments, filter/tìm kiếm, visibility/delete; Admin Post/Comment API, Post Service.                                                   |
 | Cung cấp              | Post Service ẩn/xóa/summary cho Reports Diệp; revalidation khi xử lý vi phạm.                                                                              |
 | Cần lấy / Mock        | Admin Layout/Sidebar, AdminGuard/requireAdmin Diệp; nếu chưa có Mock layout/guard ở test, mock Admin DTO.                                                  |
-| Yêu cầu Mock          | User/admin/guest, 403 non-admin, post status/visibility, comment root/reply, lỗi xử lý; mock guard không thể bật trên production.                          |
-| Tích hợp / đạt        | Ngày 8 import layout/guard thật, test User không vào Admin; Admin không sửa nội dung; hidden/deleted không public; Diệp xử lý report qua service.          |
+| Yêu cầu Mock          | User/admin/guest, 403 non-admin, post status/visibility, comment root/reply, Hard Delete root cùng toàn bộ replies, xóa reply riêng lẻ, cập nhật count và lỗi xử lý; mock guard không thể bật trên production. |
+| Tích hợp / đạt        | Ngày 8 import layout/guard thật, test User không vào Admin; Admin không sửa nội dung; hidden/deleted không public; Admin Comments thực hiện Hard Delete theo quy tắc root/replies, kiểm thử transaction/rollback và commentCount; Diệp xử lý report qua service. |
 | Interface / Mock v1.4 | AdminLayout/guards Diệp theo 03 mục 13, interface/skeleton ngày 2–3; mock children và 403. Post Service nhận object tham số và session; ghép admin ngày 8. |
 
 ## TV1-13. Deploy và nghiệm thu FE (Ngày 9–10)
@@ -330,10 +330,10 @@ Không hardcode mock vào Component chính; tách theo thư mục mocks và serv
 | Chi tiết và CRUD 3 loại    | Form có điều kiện, chủ bài sửa/xóa                                                                    |
 | Status                     | Hoàn thành/mở lại, không tự đổi                                                                       |
 | Upload                     | 1–5 ảnh, 5 MB, đúng định dạng/ownership                                                               |
-| Bình luận/reply            | Một cấp, sửa/xóa đúng quyền, placeholder                                                              |
+| Bình luận/reply            | Một cấp, sửa/xóa đúng quyền, Hard Delete root và toàn bộ replies trong transaction, xóa reply riêng lẻ, count chính xác, không placeholder. |
 | Saved/share                | Lưu/bỏ lưu, share URL, không trùng                                                                    |
 | Matching                   | Đúng score, ≥60, ≤5, cảnh báo tham khảo                                                               |
-| Admin content              | Ẩn/xóa bài, xóa comment, quyền Admin                                                                  |
+| Admin content              | Ẩn/xóa bài, Hard Delete bình luận theo quy tắc root/replies, cập nhật count, kiểm tra quyền Admin. |
 | SSR/ISR/SSG/revalidation   | Build production, cache public hợp lệ                                                                 |
 | Main Layout/Design System  | Responsive và UI thống nhất                                                                           |
 | Contact/Report/Badge       | Tích hợp thật từ Diệp, test 2 tài khoản                                                               |
@@ -487,7 +487,7 @@ Diệp: report trùng pending, xử lý resolved/rejected, khóa user; Uy: Post 
 | UF-09     | Xóa mềm, xác nhận/hủy, 404 công khai                    | Uy · N4–5         |
 | UF-10     | Hoàn thành/mở lại đúng 3 loại, cache                    | Uy · N7           |
 | UF-11     | Matching lost↔found, điểm ≥60, tối đa 5                 | Uy · N7           |
-| UF-12     | Root/reply/sửa/xóa, tombstone, guest và lỗi             | Uy · N5           |
+| UF-12     | Root/reply/sửa/xóa, cascade Hard Delete, kiểm quyền, count, guest, lỗi và rollback             | Uy · N5           |
 | UF-13     | Lưu/bỏ lưu, idempotent, /saved, hidden/deleted          | Uy · N6           |
 | UF-14     | Chia sẻ link công khai, mở bằng Guest                   | Uy · N6           |
 | UF-15     | Contact → đúng chat, không trùng, self/completed        | Uy + Diệp · N6–7  |
@@ -497,7 +497,7 @@ Diệp: report trùng pending, xử lý resolved/rejected, khóa user; Uy: Post 
 | UF-19     | Report modal, duplicate pending, theo dõi profile       | Uy + Diệp · N7    |
 | UF-20     | Admin tìm/khóa/mở/xóa, thu hồi phiên                    | Diệp · N8         |
 | UF-21     | Admin ẩn/hiện/xóa, public cache và owner                | Uy · N8           |
-| UF-22     | Admin xóa comment, tombstone/count                      | Uy · N8           |
+| UF-22     | Admin Hard Delete comment, cascade root/replies, kiểm quyền, count và rollback                      | Uy · N8           |
 | UF-23     | Admin xử lý report, lỗi Post Service, không lộ reporter | Diệp + Uy · N8    |
 | UF-24     | /about SSG, Header/Footer, CTA và guard                 | Uy · N3           |
 

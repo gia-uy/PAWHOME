@@ -205,9 +205,9 @@ post là Post DTO đầy đủ; tối đa 5, score ≥60, thứ tự điểm gi�
 | GET /api/comments/:id/replies  | Public     | Replies của root, cũ trước, page/limit              |
 | POST /api/posts/:id/comments   | User/Admin | content, parentId?, replyToUserId?; trả Comment DTO |
 | PATCH /api/comments/:id        | Người viết | content; trả DTO cập nhật                           |
-| DELETE /api/comments/:id       | Người viết | Xóa mềm                                             |
+| DELETE /api/comments/:id       | Người viết | Hard Delete; xóa root đồng thời xóa tất cả replies trong transaction |
 | GET /api/admin/comments        | Admin      | Tìm nội dung/bài/người viết, phân trang             |
-| DELETE /api/admin/comments/:id | Admin      | Xóa mềm                                             |
+| DELETE /api/admin/comments/:id | Admin      | Hard Delete; xóa root đồng thời xóa tất cả replies trong transaction |
 
 > {"content":"Mong bé sớm tìm được đường về nhà!"}
 >
@@ -229,7 +229,7 @@ Root và reply đều plain text trim 1–500 ký tự. Trả lời reply vẫn 
 >
 > "createdAt":"2026-12-13T08:00:00.000Z","updatedAt":"2026-12-13T08:00:00.000Z"}
 
-replyToUser là thông tin người được trả lời (mini public); isEdited/replyCount tính từ dữ liệu. Root bị xóa nhưng có reply còn sống: hiển thị placeholder “Bình luận đã bị xóa” thay nội dung, giữ reply. Reply bị xóa hoặc root không reply thì ẩn. DTO tombstone và cách đếm commentCount theo mục 14, không thêm field DB. Admin xóa theo quy tắc tương tự. Ngày 5 comments, ngày 8 admin.
+replyToUser là thông tin người được trả lời (mini public); isEdited/replyCount tính từ dữ liệu hiện có. Comments sử dụng Hard Delete; xóa root đồng thời xóa toàn bộ replies thuộc thread trong transaction, xóa reply chỉ xóa bản ghi reply đó. Không hiển thị placeholder, không hỗ trợ khôi phục, không tạo reply khi root không tồn tại. DTO và cách đếm commentCount theo mục 14, không thêm field DB. Admin xóa theo quy tắc tương tự. Ngày 5 comments, ngày 8 admin.
 
 # 6. SavedPosts API – Uy
 
@@ -353,7 +353,9 @@ Tất cả requireAuth + requireAdmin. Bộ lọc bài: keyword, type, status, �
 
 # 11. Revalidation nội bộ – Uy
 
-POST /api/revalidate (Next.js route handler, không phải Express). Bảo vệ bằng REVALIDATION_SECRET, chỉ Express gọi sau thay đổi Post thành công. revalidateTag('posts', {expire: 0}); ISR mặc định 60 giây. Không chuyển Proxy nhầm, không lộ secret. Header/body và Response nội bộ theo mục 16; chỉ nhận tag posts, không cho tùy ý invalidate dữ liệu riêng. Nếu lỗi ghi log và thử lại; UI refresh dữ liệu sau thao tác. Không thêm route giao diện.
+POST /api/revalidate (Next.js route handler, không phải Express). Bảo vệ bằng REVALIDATION_SECRET, chỉ Express gọi sau thay đổi Post hoặc thao tác tạo/xóa Comment thành công. revalidateTag('posts', {expire: 0}); ISR mặc định 60 giây. Không chuyển Proxy nhầm, không lộ secret. Header/body và Response nội bộ theo mục 16; chỉ nhận tag posts, không cho tùy ý invalidate dữ liệu riêng. Nếu lỗi ghi log và thử lại; UI refresh dữ liệu sau thao tác. Không thêm route giao diện.
+
+Comment Service kích hoạt revalidation tag posts sau khi tạo hoặc xóa bình luận thành công và transaction đã commit (nếu sử dụng transaction), nhằm đồng bộ commentCount trên danh sách bài đăng công khai.
 
 # 12. Giao diện tích hợp – bảng tra cứu
 
@@ -365,7 +367,7 @@ POST /api/revalidate (Next.js route handler, không phải Express). Bảo vệ 
 | Guards và middleware | Diệp               | req.user và guard tại mục 13.                                                       |
 | ReportButton         | Diệp               | Prop postId (String), UI modal + API, guest dùng LoginRequiredModal Uy.             |
 | useChatNotifications | Diệp               | unreadCount Number; Header dùng trực tiếp.                                          |
-| DTO chi tiết         | Cả hai theo module | Profile, admin, comment tombstone, upload access, chat/read và event tại mục 14–16. |
+| DTO chi tiết         | Cả hai theo module | Profile, admin, Comment DTO và kết quả Hard Delete, upload access, chat/read và event tại mục 14–16 |
 
 Interface v1.4 áp dụng cho cả code thật và Mock. Owner công bố file/export cùng type, test fixture và PR đúng mốc; mọi sửa interface sau đó phải được hai người thống nhất và cập nhật docs, types/mocks. Không bỏ qua quyền thật bằng Mock.
 
@@ -407,11 +409,11 @@ Mọi định nghĩa dưới đây là data bên trong envelope mục 1; ID và 
 | GET /api/users/:id                                   | data=PublicUser; user bị khóa/xóa không trả dữ liệu riêng tư; public chỉ account còn hợp lệ.                                                                                                                                                                                                                                                                                                                                           |
 | GET /api/posts/mine, /mine/:id                       | mine query status=active\|completed\|all (default all), page/limit; data=Paged\<OwnerPost\>; mine/:id data=OwnerPost. OwnerPost=Post + {isHidden:boolean,deletedAt:null}. Chỉ owner; 404 người khác/xóa; bài ẩn sửa nội dung nhưng không tự bỏ ẩn. Edit dùng mine/:id, không dùng public detail. PATCH không nhận isHidden.                                                                                                            |
 | POST/PATCH post, PATCH status, DELETE post           | POST 201 data=OwnerPost; PATCH data=OwnerPost; status body {status:active\|completed}, data=OwnerPost; DELETE data={postId,deleted:true}. Public GET/list giữ Post DTO mục 4. POST/PATCH imageIds giữ ID đang attached đúng bài và ảnh pending mới.                                                                                                                                                                                    |
-| Comments DTO                                         | Thêm isDeleted:boolean vào DTO (không DB). Bình thường false; root tombstone true, content="Bình luận đã bị xóa", authorId/author/replyToUserId/replyToUser=null, isEdited=false, giữ \_id/postId/parentId/replyCount/timestamps. replyCount đếm reply sống; commentCount đếm root+reply chưa xóa, không placeholder. GET root/replies Paged\<CommentDto\>; DELETE data={commentId,deleted:true}; không tạo reply mới vào root đã xóa. |
+| Comments DTO                                         | CommentDto trả các trường theo mục 5, không có isDeleted hoặc deletedAt. Không trả placeholder. replyCount đếm số reply còn tồn tại; commentCount đếm tổng root/reply còn tồn tại của bài đăng. GET root/replies trả Paged\<CommentDto\>. DELETE data={commentId,deleted:true,deletedCount:number}; deletedCount là tổng số bản ghi thực sự bị xóa. Xóa root và toàn bộ replies trong transaction. Không tạo reply mới vào root không tồn tại. |
 | SavedPosts                                           | GET list Paged\<{\_id,post:Post,createdAt}\>; GET/POST/DELETE :postId data={postId,isSaved}; POST lặp 200 nếu đã lưu; hidden/deleted không lưu mới.                                                                                                                                                                                                                                                                                    |
 | Uploads                                              | POST data=UploadDto mục 7; GET access data={url:string,expiresAt:ISO8601}; chỉ pending owner hoặc attached chat member, no-store; DELETE data={imageId,status:"deleted"}, chỉ pending owner, idempotent nếu đã xóa bởi chính owner.                                                                                                                                                                                                    |
 | Reports                                              | POST data=ReportDto; GET mine Paged\<ReportDto\> với resolutionNote,resolvedAt (nullable), không reporterId của người khác; UI /profile theo dõi cơ bản. AdminReport=ReportDto + {reporter:UserMini\|null,post:PostSummary\|null,resolvedBy:ID\|null,deletedAt,updatedAt}; GET detail/PATCH data=AdminReport; DELETE data={reportId,deleted:true}.                                                                                     |
-| Admin Posts / Comments                               | GET posts data=Paged\<AdminPost\> (Post + isHidden,deletedAt); PATCH visibility {isHidden:boolean} data=AdminPost; DELETE data={postId,deleted:true}. GET comments Paged\<CommentDto\>; DELETE data={commentId,deleted:true}.                                                                                                                                                                                                          |
+| Admin Posts / Comments                               | GET posts data=Paged\<AdminPost\> (Post + isHidden,deletedAt); PATCH visibility {isHidden:boolean} data=AdminPost; DELETE data={postId,deleted:true}. GET comments Paged\<CommentDto\>; DELETE data={commentId,deleted:true,deletedCount:number}; xóa bình luận theo quy tắc Hard Delete tại mục 5. |
 | Admin Users                                          | GET list Paged\<AdminUser\>; PATCH lock {isLocked:boolean} data=AdminUser; DELETE data={userId,deleted:true}. Không tự khóa/xóa; không cấp lại quyền từ client.                                                                                                                                                                                                                                                                        |
 
 Admin query (mọi list page/limit, mặc định newest, không trả deleted mặc định): posts: keyword,type,status=active\|completed\|all (all), visibility=all\|visible\|hidden (all); comments: keyword,postId,authorId; users: keyword (name/email), isLocked=true\|false (bỏ qua = all); reports: reason,status,from,to (YYYY-MM-DD, inclusive ngày VN). Trường enum sai trả 400. Admin không đọc chat hoặc secret. ReportDto giữ trường mục 9 và thêm resolutionNote/resolvedAt nullable; action là request không lưu field mới. status chỉ pending → resolved/rejected; rejected action none. Xóa báo cáo chỉ resolved/rejected.
@@ -436,6 +438,8 @@ Socket handshake auth={token:accessToken}; room personal user:{id} và conversat
 # 16. Revalidation, lỗi nghiệp vụ và nghiệm thu interface
 
 POST /api/revalidate (Next.js, không proxy Express): header Authorization: Bearer \<REVALIDATION_SECRET\>, Content-Type: application/json; body {"tag":"posts"}; 200 envelope data={"tag":"posts","revalidated":true}; 401/400 nếu secret/body sai. Route Handler gọi revalidateTag("posts",{expire:0}); Uy Post Service gọi sau commit (kể cả Admin/Report), không gọi trước transaction commit. Nếu lỗi ghi log đã loại secret và thử lại có giới hạn; ISR 60s fallback, UI refresh sau mutation. Không cache private. Diệp phối hợp next.config.ts và env.
+
+Comment Service kích hoạt revalidation tag posts sau khi tạo hoặc xóa bình luận thành công và transaction đã commit (nếu sử dụng transaction), nhằm đồng bộ commentCount trên danh sách bài đăng công khai.
 
 | **HTTP / code**                                                        | **Khi dùng**                                                                                                                                    |
 |------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
