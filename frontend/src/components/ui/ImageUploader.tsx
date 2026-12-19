@@ -48,6 +48,9 @@ export interface ImageUploaderProps {
   purpose: UploadPurpose;
   maxFiles: number;
 
+  // Bố cục riêng cho cột ảnh hẹp của PetForm.
+  layout?: "default" | "post-form";
+
   value: UploadDto[];
 onChange: (items: UploadDto[]) => void;
 
@@ -146,6 +149,7 @@ function ImagePreview({
 export function ImageUploader({
   purpose,
   maxFiles,
+  layout = "default",
   value,
   onChange,
   existingImages = [],
@@ -219,6 +223,7 @@ const displayItems = [
 ];
 
   const locked = disabled || busy;
+  const isPostFormLayout = purpose === "post" && layout === "post-form";
 
   // Dọn Blob URL khi component bị unmount.
   useEffect(() => {
@@ -520,9 +525,37 @@ const displayItems = [
   // 6. GIAO DIỆN
   // ============================================
 
+  const addImageButton = remaining > 0 && !activePreview && (
+    <button
+      type="button"
+      disabled={locked}
+      onClick={() => inputRef.current?.click()}
+      aria-label={isPostFormLayout ? "Thêm ảnh" : undefined}
+      className={`flex flex-col items-center justify-center gap-2
+        rounded-xl border border-dashed border-primary bg-primary-soft
+        p-4 text-center text-primary transition-colors
+        hover:border-primary-dark hover:text-primary-dark
+        disabled:cursor-not-allowed disabled:opacity-50
+        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary
+        ${isPostFormLayout ? "min-h-40 w-full" : "aspect-square"}`}
+    >
+      {isPostFormLayout ? (
+        <span className="flex size-12 items-center justify-center rounded-full bg-card">
+          <ImagePlus size={26} aria-hidden="true" />
+        </span>
+      ) : (
+        <ImagePlus size={30} aria-hidden="true" />
+      )}
+
+      <span className="text-sm font-bold">
+        {isPostFormLayout ? "Bấm để chọn ảnh" : "Thêm ảnh"}
+      </span>
+    </button>
+  );
+
   return (
     <div
-      className="space-y-4"
+      className={isPostFormLayout ? "@container min-w-0 space-y-4" : "space-y-4"}
       aria-busy={busy}
     >
       <input
@@ -550,9 +583,16 @@ const displayItems = [
         </p>
       </div>
 
+      {isPostFormLayout && addImageButton}
+
       <div
-        className="grid grid-cols-2 gap-3
-          sm:grid-cols-3 lg:grid-cols-5"
+        className={
+          isPostFormLayout
+            ? displayItems.length === 0 && !activePreview
+              ? "hidden"
+              : "grid min-w-0 grid-cols-1 gap-3 @min-[180px]:grid-cols-2 @min-[300px]:grid-cols-3"
+            : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+        }
       >
        {/* Danh sách ảnh cũ và ảnh mới */}
 
@@ -576,9 +616,11 @@ const displayItems = [
 
       {purpose === "post" && index === 0 && (
         <span
-          className="absolute bottom-2 left-2
-            rounded-full bg-black/65 px-2 py-1
-            text-xs font-semibold text-white"
+          className={`absolute rounded-full font-semibold text-white
+            ${isPostFormLayout
+              ? "bottom-1 left-1 max-w-[calc(100%-0.5rem)] whitespace-nowrap bg-primary-dark px-1.5 py-0.5 text-[10px] leading-tight"
+              : "bottom-2 left-2 bg-black/65 px-2 py-1 text-xs"
+            }`}
         >
           Ảnh bìa
         </span>
@@ -595,17 +637,11 @@ const displayItems = [
         }
         aria-label={`Xóa ảnh ${index + 1}`}
         title="Xóa ảnh"
-        className="absolute right-2 top-2
-          flex h-8 w-8 items-center
-          justify-center rounded-full
-          bg-black/60 text-white
-          transition-colors
-          hover:bg-danger
-          disabled:cursor-not-allowed
-          disabled:opacity-50
-          focus-visible:outline-none
-          focus-visible:ring-2
-          focus-visible:ring-primary"
+        className={`absolute flex items-center justify-center rounded-full
+          bg-black/60 text-white transition-colors hover:bg-danger
+          disabled:cursor-not-allowed disabled:opacity-50
+          focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary
+          ${isPostFormLayout ? "right-1 top-1 h-6 w-6" : "right-2 top-2 h-8 w-8"}`}
         onClick={() => {
           if (item.isExisting) {
             onRemoveExisting?.(item.imageId);
@@ -615,7 +651,7 @@ const displayItems = [
           }
         }}
       >
-        <X size={17} aria-hidden="true" />
+        <X size={isPostFormLayout ? 14 : 17} aria-hidden="true" />
       </button>
     </div>
   );
@@ -655,37 +691,7 @@ const displayItems = [
           </div>
         )}
 
-        {/* Nút thêm ảnh */}
-
-        {remaining > 0 && !activePreview && (
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() => inputRef.current?.click()}
-            className="flex aspect-square flex-col
-              items-center justify-center gap-2
-              rounded-xl border border-dashed
-              border-primary bg-primary-soft
-              p-4 text-center text-primary
-              transition-colors
-              hover:border-primary-dark
-              hover:text-primary-dark
-              disabled:cursor-not-allowed
-              disabled:opacity-50
-              focus-visible:outline-none
-              focus-visible:ring-2
-              focus-visible:ring-primary"
-          >
-            <ImagePlus
-              size={30}
-              aria-hidden="true"
-            />
-
-            <span className="text-sm font-bold">
-              Thêm ảnh
-            </span>
-          </button>
-        )}
+        {!isPostFormLayout && addImageButton}
       </div>
 
       {busy && (
