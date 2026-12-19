@@ -1,4 +1,3 @@
-
 import type { ReactNode } from "react";
 import Link from "next/link";
 
@@ -27,6 +26,7 @@ import {
 
 import { PostImageGallery } from "./PostImageGallery";
 import { SharePostButton } from "./SharePostButton";
+import BookmarkButton from "@/components/saved-posts/BookmarkButton";
 
 interface PostDetailViewProps {
   post: PostDto;
@@ -187,10 +187,18 @@ export function PostDetailView({
             </div>
           </div>
 
-          <SharePostButton
-            postId={post._id}
-            title={post.title}
-          />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+  <SharePostButton
+    postId={post._id}
+    title={post.title}
+  />
+
+  <BookmarkButton
+    postId={post._id}
+    variant="button"
+    className="w-full"
+  />
+</div>
 
         </div>
       </article>

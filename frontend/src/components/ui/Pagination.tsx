@@ -1,5 +1,4 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import Button from "./Button";
 
 export interface PaginationProps {
   page: number;
@@ -7,66 +6,70 @@ export interface PaginationProps {
   onPageChange: (page: number) => void;
 }
 
+const pageButtonClass = `
+  inline-flex size-10 shrink-0
+  items-center justify-center
+  rounded-button border border-border
+  bg-card p-0 text-text
+  transition-colors hover:bg-primary-soft
+  focus-visible:outline-none
+  focus-visible:ring-2 focus-visible:ring-primary
+  focus-visible:ring-offset-2
+  disabled:cursor-not-allowed
+  disabled:opacity-50
+`;
+
 export default function Pagination({
   page,
   totalPages,
   onPageChange,
 }: PaginationProps) {
-  if (totalPages <= 1) {
-    return null;
-  }
+  if (totalPages <= 1) return null;
 
   const currentPage = Math.min(
     Math.max(page, 1),
-    totalPages
+    totalPages,
   );
-
-  const handlePrevious = () => {
-    if (currentPage > 1) {
-      onPageChange(currentPage - 1);
-    }
-  };
-
-  const handleNext = () => {
-    if (currentPage < totalPages) {
-      onPageChange(currentPage + 1);
-    }
-  };
 
   return (
     <nav
       aria-label="Phân trang"
       className="flex items-center justify-center gap-4"
     >
-      <Button
-        variant="outline"
+      <button
+        type="button"
         disabled={currentPage <= 1}
-        onClick={handlePrevious}
+        onClick={() => onPageChange(currentPage - 1)}
         aria-label="Trang trước"
-        className="h-10 w-10 px-0"
+        className={pageButtonClass}
       >
-        <ChevronLeft size={18} aria-hidden="true" />
-      </Button>
+        <ChevronLeft
+          size={18}
+          className="shrink-0"
+          aria-hidden="true"
+        />
+      </button>
 
       <span
         aria-live="polite"
         className="font-sans text-sm text-text"
       >
-        Trang{" "}
-        <strong>{currentPage}</strong>
-        {" / "}
-        {totalPages}
+        Trang <strong>{currentPage}</strong> / {totalPages}
       </span>
 
-      <Button
-        variant="outline"
+      <button
+        type="button"
         disabled={currentPage >= totalPages}
-        onClick={handleNext}
+        onClick={() => onPageChange(currentPage + 1)}
         aria-label="Trang tiếp theo"
-        className="h-10 w-10 px-0"
+        className={pageButtonClass}
       >
-        <ChevronRight size={18} aria-hidden="true" />
-      </Button>
+        <ChevronRight
+          size={18}
+          className="shrink-0"
+          aria-hidden="true"
+        />
+      </button>
     </nav>
   );
 }
