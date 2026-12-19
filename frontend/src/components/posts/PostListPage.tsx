@@ -9,6 +9,7 @@ import { speciesLabels, postTypeLabels } from "@/lib/post-presentation";
 import { getMockPosts, getMockPostCounts, parsePostListQuery, toPostSearchParams } from "@/services/postMockService";
 import type { ApiResponse, Paged, PostDto, PostListQuery, PostType } from "@/types/post";
 import { PostCard } from "./PostCard";
+import CategoryPostList from "./CategoryPostList";
 
 interface PostListPageProps {
   type?: PostType;
@@ -232,6 +233,32 @@ const counts =
     navigate(params);
   }
 
+  if (!home && type) {
+    return (
+      <>
+        <Suspense fallback={null}>
+          <PostQuerySync onChange={setRawQuery} />
+        </Suspense>
+        <CategoryPostList
+          type={type}
+          query={query}
+          result={result}
+          filterKey={`${rawQuery}:${formVersion}`}
+          onApply={apply}
+          onReset={reset}
+          onChangeQuery={changeQuery}
+          onRetry={
+            useServerInitial
+              ? () => router.refresh()
+              : initialResult !== undefined
+                ? undefined
+                : () => setRetry((number) => number + 1)
+          }
+        />
+      </>
+    );
+  }
+
   const Heading = home ? "h2" : "h1";
 
   return (
@@ -263,7 +290,9 @@ const counts =
         )}
       </div>
 
-      <PostFilters key={`${rawQuery}:${formVersion}`} query={query} onApply={apply} onReset={reset} />
+      {!home && (
+  <PostFilters key={`${rawQuery}:${formVersion}`} query={query} onApply={apply} onReset={reset} />
+)}
 
       {!result ? (
         <LoadingSpinner label="Đang tải bài đăng..." />
