@@ -9,6 +9,7 @@ import { speciesLabels, postTypeLabels } from "@/lib/post-presentation";
 import { getMockPosts, getMockPostCounts, parsePostListQuery, toPostSearchParams } from "@/services/postMockService";
 import type { ApiResponse, Paged, PostDto, PostListQuery, PostType } from "@/types/post";
 import { PostCard } from "./PostCard";
+import CategoryPostList from "./CategoryPostList";
 
 interface PostListPageProps {
   type?: PostType;
@@ -147,6 +148,21 @@ export function PostListPage({ type, variant = "category" }: PostListPageProps) 
     if (!type && query.type) params.set("type", query.type);
     if (query.limit && query.limit !== 12) params.set("limit", String(query.limit));
     navigate(params);
+  }
+
+  if (!home && type) {
+    return (
+      <CategoryPostList
+        type={type}
+        query={query}
+        result={result}
+        filterKey={`${rawQuery}:${formVersion}`}
+        onApply={apply}
+        onReset={reset}
+        onChangeQuery={changeQuery}
+        onRetry={() => setRetry((number) => number + 1)}
+      />
+    );
   }
 
   const Heading = home ? "h2" : "h1";

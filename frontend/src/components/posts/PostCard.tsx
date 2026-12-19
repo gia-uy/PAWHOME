@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Clock3, MapPin } from "lucide-react";
+import { Bookmark, Check, Clock3, MapPin } from "lucide-react";
 import type { PostDto, PostType } from "@/types/post";
 import { getLocationLabel } from "@/lib/locations";
 import { formatPostDate, getAuthorInitials, getPetInfo, getPostStatusLabel } from "@/lib/post-presentation";
 
 export interface PostCardProps {
   post: PostDto;
+  layout?: "default" | "category-grid" | "category-list";
 }
 
 const categoryConfig: Record<
@@ -27,33 +28,37 @@ const categoryConfig: Record<
   },
 };
 
-export function PostCard({ post }: PostCardProps) {
+export function PostCard({ post, layout = "default" }: PostCardProps) {
   const category = categoryConfig[post.type];
   const cover = post.images[0]?.url;
+  const list = layout === "category-list";
+  const isCategory = layout !== "default";
+  const completed = isCategory && post.status === "completed";
 
   return (
     <Link
       href={`/posts/${post._id}`}
       aria-label={`Xem bài đăng: ${post.title}`}
-      className="
+      className={`
         group flex h-full w-full min-w-0
         flex-col gap-1 overflow-hidden
         rounded-2xl border border-border
         bg-card p-2 pb-1
         shadow-[0_6px_18px_rgba(41,36,36,0.06)]
         transition-shadow hover:shadow-lg
-      "
+        ${list ? "sm:flex-row sm:items-stretch" : ""}
+      `}
     >
       {/* Pet Image */}
-      <div className="
-        relative h-[200px] w-full shrink-0
-        overflow-hidden rounded-xl
-      ">
+      <div className={`
+        relative w-full shrink-0 overflow-hidden rounded-xl
+        ${list ? "h-[200px] sm:h-auto sm:min-h-[200px] sm:w-[250px]" : isCategory ? "aspect-[1.42] h-auto" : "h-[200px]"}
+      `}>
         {cover ? <Image
           src={cover}
           alt={post.title}
           fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+          sizes={list ? "(max-width: 640px) 100vw, 250px" : isCategory ? "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw" : "(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"}
           className="
             object-cover transition-transform
             duration-300 group-hover:scale-[1.03]
@@ -95,17 +100,17 @@ export function PostCard({ post }: PostCardProps) {
 
       {/* Card Content */}
       <div className="
-        flex w-full flex-1 flex-col
+        flex w-full min-w-0 flex-1 flex-col
         items-start gap-2.5
         px-[18px] pb-[18px] pt-4
       ">
         {/* Status */}
-        <span className="
+        <span className={`
           inline-flex items-center gap-1.5
-          rounded-full bg-cream px-2.5 py-1
-          font-sans text-xs font-semibold text-text
-        ">
-          <Clock3 size={13} />
+          rounded-full px-2.5 py-1 font-sans text-xs font-semibold
+          ${completed ? "bg-success-soft text-success" : "bg-cream text-text"}
+        `}>
+          {completed ? <Check size={13} aria-hidden="true" /> : <Clock3 size={13} aria-hidden="true" />}
           {getPostStatusLabel(post)}
         </span>
 
@@ -131,7 +136,7 @@ export function PostCard({ post }: PostCardProps) {
         <div className="flex w-full items-center gap-1.5">
           <MapPin
             size={15}
-            className="shrink-0 text-text-muted"
+            className={`shrink-0 ${isCategory ? "text-primary" : "text-text-muted"}`}
           />
 
           <span className="
