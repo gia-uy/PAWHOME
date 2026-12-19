@@ -292,3 +292,43 @@ export function validatePostListQuery(query = {}) {
 
   return result(data, errors);
 }
+export function validateOwnerPostListQuery(query = {}) {
+    if (!isObject(query)) {
+        return result(null, [
+            {
+                field: "query",
+                message: "Query không hợp lệ.",
+            },
+        ]);
+    }
+
+    const errors = [];
+
+    rejectUnknown(
+        query,
+        ["status", "page", "limit"],
+        errors
+    );
+
+    if (errors.length > 0) {
+        return result(null, errors);
+    }
+
+    const validation = validatePostListQuery({
+        ...query,
+        status: has(query, "status")
+            ? query.status
+            : "all",
+    });
+
+    if (!validation.valid) {
+        return validation;
+    }
+
+    const { status, page, limit } = validation.data;
+
+    return result(
+        { status, page, limit },
+        []
+    );
+}

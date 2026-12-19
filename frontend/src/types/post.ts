@@ -176,3 +176,48 @@ export interface PostListQuery {
   page?: number;
   limit?: number;
 }
+
+// ============================================
+// 8. POST MUTATION PAYLOADS
+// ============================================
+
+export type CreatePostPayload = Pick<
+  PostDto,
+  | "type"
+  | "title"
+  | "petName"
+  | "species"
+  | "customSpecies"
+  | "breed"
+  | "gender"
+  | "ageMonths"
+  | "colors"
+  | "characteristics"
+  | "description"
+  | "city"
+  | "area"
+  | "eventDate"
+  | "healthCondition"
+  | "adoptionCondition"
+> & {
+  imageIds: string[];
+};
+
+export type UpdatePostPayload = Partial<
+  Omit<CreatePostPayload, "type">
+>;
+
+// GET /api/posts/mine
+
+export interface OwnerPostListQuery {
+  status?: PostListStatus;
+  page?: number;
+  limit?: number;
+}
+
+// DELETE /api/posts/:id
+
+export interface DeletePostResult {
+  postId: string;
+  deleted: true;
+}
