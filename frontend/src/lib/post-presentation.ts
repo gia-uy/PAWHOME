@@ -15,13 +15,13 @@ export const speciesLabels: Record<PostSpecies, string> = {
   other: "Khác",
 };
 
-const genderLabels: Record<PostGender, string> = {
+export const genderLabels: Record<PostGender, string> = {
   male: "Đực",
   female: "Cái",
   unknown: "Chưa rõ giới tính",
 };
 
-const colorLabels: Record<PostColor, string> = {
+export const colorLabels: Record<PostColor, string> = {
   white: "Trắng",
   black: "Đen",
   yellow: "Vàng",
@@ -42,13 +42,29 @@ export function getPostStatusLabel(post: PostDto): string {
   return statusLabels[post.type][post.status];
 }
 
+export function formatPetAge(
+  ageMonths: number | null,
+): string {
+  if (ageMonths === null) {
+    return "";
+  }
+
+  if (ageMonths >= 12) {
+    return `${Math.floor(ageMonths / 12)} tuổi${
+      ageMonths % 12
+        ? ` ${ageMonths % 12} tháng`
+        : ""
+    }`;
+  }
+
+  return `${ageMonths} tháng`;
+}
+
 export function getPetInfo(post: PostDto): string {
   const species = post.species === "other" ? post.customSpecies ?? speciesLabels.other : speciesLabels[post.species];
   const animal = post.breed?.trim() || species;
   const color = post.colors.map((value) => colorLabels[value]).join(", ");
-  const age = post.ageMonths === null ? "" : post.ageMonths >= 12
-    ? `${Math.floor(post.ageMonths / 12)} tuổi${post.ageMonths % 12 ? ` ${post.ageMonths % 12} tháng` : ""}`
-    : `${post.ageMonths} tháng`;
+  const age = formatPetAge(post.ageMonths);
   return [animal, color, genderLabels[post.gender], age].filter(Boolean).join(" · ");
 }
 

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useId, useState } from "react";
@@ -81,7 +80,7 @@ export function SharePostButton({
         className="w-full"
       >
         <Share2 size={18} aria-hidden="true" />
-        Chia sẻ bài đăng
+        Chia sẻ
       </Button>
 
       {fallbackUrl && (
