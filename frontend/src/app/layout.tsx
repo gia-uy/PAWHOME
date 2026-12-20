@@ -1,7 +1,7 @@
-
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import localFont from "next/font/local";
+import { ToastProvider } from "@/components/ui";
 import "./globals.css";
 
 const titanOne = localFont({
@@ -42,7 +42,9 @@ export default function RootLayout({
       className={`${titanOne.variable} ${baloo2.variable} ${nunito.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <ToastProvider>
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );
