@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import MainLayout from "@/components/layout/MainLayout";
+import { AuthenticatedMainLayout } from "@/components/auth/AuthenticatedMainLayout";
 
 export default function PublicLayout({
   children,
@@ -8,8 +8,8 @@ export default function PublicLayout({
   children: ReactNode;
 }>) {
   return (
-    <MainLayout>
+    <AuthenticatedMainLayout>
       {children}
-    </MainLayout>
+    </AuthenticatedMainLayout>
   );
 }
