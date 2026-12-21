@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { FieldError, FieldErrors, FieldValues, Resolver } from "react-hook-form";
-import type { LoginInput, RegisterInput, ResendVerificationInput, ResetPasswordFields } from "@/types/auth";
+import type { ChangePasswordInput, LoginInput, RegisterInput, ResendVerificationInput, ResetPasswordFields } from "@/types/auth";
 
 const emailSchema = z.string().trim().toLowerCase().min(1, "Vui lòng nhập email.")
   .max(254, "Email không được vượt quá 254 ký tự.")
@@ -47,6 +47,12 @@ export const resetPasswordSchema = z.object({
   ...passwordConfirmationShape,
 }).refine(passwordsMatch, confirmationError);
 
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại."),
+  newPassword: newPasswordSchema,
+  confirmPassword: z.string().min(1, "Vui lòng xác nhận mật khẩu."),
+}).refine((values) => values.newPassword === values.confirmPassword, confirmationError);
+
 // Both auth forms have flat field errors and use the same installed Zod/RHF.
 function createAuthResolver<T extends FieldValues>(schema: z.ZodType<T>): Resolver<T> {
   return (values) => {
@@ -67,6 +73,7 @@ function createAuthResolver<T extends FieldValues>(schema: z.ZodType<T>): Resolv
 export const loginResolver = createAuthResolver<LoginInput>(loginSchema);
 export const registerResolver = createAuthResolver<RegisterInput>(registerSchema);
 export const resetPasswordResolver = createAuthResolver<ResetPasswordFields>(resetPasswordFieldsSchema);
+export const changePasswordResolver = createAuthResolver<ChangePasswordInput>(changePasswordSchema);
 
 export const emailLinkRequestSchema = z.object({ email: emailSchema });
 export const resendVerificationSchema = emailLinkRequestSchema;

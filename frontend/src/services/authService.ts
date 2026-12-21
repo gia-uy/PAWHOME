@@ -1,5 +1,5 @@
-import { requestApi } from "@/lib/apiClient";
-import type { ApiResult, AuthData, ForgotPasswordInput, LoginInput, RegisterData, RegisterInput, ResendVerificationInput, ResetPasswordInput, VerifyEmailData, VerifyEmailInput } from "@/types/auth";
+import { patchApi, requestApi } from "@/lib/apiClient";
+import type { ApiResult, AuthData, ChangePasswordInput, ForgotPasswordInput, LoginInput, RegisterData, RegisterInput, ResendVerificationInput, ResetPasswordInput, VerifyEmailData, VerifyEmailInput } from "@/types/auth";
 
 export function loginAccount(input: LoginInput): Promise<ApiResult<AuthData>> {
   return requestApi("/auth/login", input);
@@ -31,4 +31,8 @@ export function requestPasswordReset(input: ForgotPasswordInput): Promise<ApiRes
 
 export function resetPassword(input: ResetPasswordInput): Promise<ApiResult<null>> {
   return requestApi("/auth/reset-password", input);
+}
+
+export function changePassword(input: ChangePasswordInput): Promise<ApiResult<null>> {
+  return patchApi("/users/me/password", input);
 }
