@@ -68,6 +68,8 @@ export const mockLoginUser: UserProfile = {
   avatarUrl: null,
   phone: null,
   bio: null,
+  city: null,
+  area: null,
   role: "user",
   isEmailVerified: true,
 };

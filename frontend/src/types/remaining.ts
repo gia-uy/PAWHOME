@@ -2,7 +2,7 @@ import type { UserProfile } from "./auth";
 
 export type ID = string;
 export type Paged<T> = { items: T[]; page: number; limit: number; total: number; totalPages: number };
-export type ProfilePatch = { name?: string; avatarId?: ID | null; phone?: string | null; bio?: string | null };
+export type ProfilePatch = { name?: string; avatarId?: ID | null; phone?: string | null; bio?: string | null; city?: string | null; area?: string | null };
 export type AdminUser = UserProfile & { isLocked: boolean; deletedAt: string | null; createdAt: string; updatedAt: string };
 export type UserMini = Pick<UserProfile, "_id" | "name" | "avatarUrl">;
 export type PostSummary = { _id: ID; authorId: ID; title: string; coverUrl: string | null; type: string; status: string; isHidden: boolean; deletedAt: string | null };

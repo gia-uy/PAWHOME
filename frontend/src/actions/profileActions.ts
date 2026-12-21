@@ -3,7 +3,7 @@
 import type { ApiResult, UserProfile } from "@/types/auth";
 import { profilePatchSchema } from "@/schemas/profile.schema";
 
-type ProfilePatch = { name?: string; phone?: string | null; bio?: string | null; avatarId?: string | null };
+type ProfilePatch = { name?: string; phone?: string | null; bio?: string | null; avatarId?: string | null; city?: string | null; area?: string | null };
 
 export async function updateProfile(input: ProfilePatch, accessToken: string): Promise<ApiResult<UserProfile>> {
   const parsed = profilePatchSchema.safeParse(input);

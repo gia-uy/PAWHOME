@@ -1,4 +1,4 @@
-import axios, { AxiosError } from "axios";
+import axios, { AxiosError, type AxiosRequestConfig } from "axios";
 import type { ApiResult, AuthData } from "@/types/auth";
 
 export const apiClient = axios.create({ baseURL: "/api", withCredentials: true, timeout: 20_000 });
@@ -61,8 +61,8 @@ export async function requestApi<T>(path: string, data: unknown): Promise<ApiRes
   }
 }
 
-export async function getApi<T>(path: string): Promise<ApiResult<T>> {
-  try { return (await apiClient.get<ApiResult<T>>(path)).data; }
+export async function getApi<T>(path: string, skipAuthRetry = false): Promise<ApiResult<T>> {
+  try { return (await apiClient.get<ApiResult<T>>(path, skipAuthRetry ? { _authRetried: true } as AxiosRequestConfig : undefined)).data; }
   catch (error) { return apiError(error); }
 }
 

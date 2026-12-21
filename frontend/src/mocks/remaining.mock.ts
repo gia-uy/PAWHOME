@@ -2,7 +2,7 @@ import type { UserProfile } from "@/types/auth";
 import type { AdminReport, AdminUser, ConversationDto, MessageDto, ReportDto } from "@/types/remaining";
 
 const now = "2026-12-13T08:00:00.000Z";
-export const mockUser: UserProfile = { _id: "111111111111111111111111", name: "Diệp Nguyễn", email: "diep@example.test", avatarId: null, avatarUrl: null, phone: null, bio: "Yêu thú cưng và những mái nhà mới.", role: "user", isEmailVerified: true };
+export const mockUser: UserProfile = { _id: "111111111111111111111111", name: "Diệp Nguyễn", email: "diep@example.test", avatarId: null, avatarUrl: null, phone: null, bio: "Yêu thú cưng và những mái nhà mới.", city: null, area: null, role: "user", isEmailVerified: true };
 export const mockAdmin: UserProfile = { ...mockUser, _id: "222222222222222222222222", name: "Quản trị viên", role: "admin" };
 export const mockUsers: AdminUser[] = [
   { ...mockAdmin, isLocked: false, deletedAt: null, createdAt: now, updatedAt: now },
