@@ -4,6 +4,8 @@ import {
   type AxiosResponse,
 } from "axios";
 
+import { apiClient } from "@/lib/apiClient";
+
 import type {
   ApiResponse,
   ApiFailure,
@@ -154,3 +156,8 @@ export function createOwnerPostService(
     deletePost,
   };
 }
+
+export const ownerPostService = createOwnerPostService(
+  apiClient,
+  "/posts"
+);
