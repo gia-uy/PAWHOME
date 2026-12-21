@@ -11,6 +11,8 @@ import {
   type AxiosResponse,
 } from "axios";
 
+import { apiClient } from "@/lib/apiClient";
+
 import type {
   ApiFailure,
   ApiResponse,
@@ -301,3 +303,8 @@ export function createSavedPostService(
     unsavePost,
   };
 }
+
+export const savedPostService = createSavedPostService(
+  apiClient,
+  "/saved-posts"
+);

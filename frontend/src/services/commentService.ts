@@ -11,6 +11,8 @@ import {
   type AxiosResponse,
 } from "axios";
 
+import { apiClient } from "@/lib/apiClient";
+
 import type {
   ApiFailure,
   ApiResponse,
@@ -229,3 +231,11 @@ export function createCommentService(
     deleteComment,
   };
 }
+
+export const commentService = createCommentService(
+  apiClient,
+  {
+    postsPath: "/posts",
+    commentsPath: "/comments",
+  }
+);

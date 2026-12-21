@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import { PostComments } from "@/components/comments/PostComments";
 
 import {
   getServerPostById,
@@ -85,6 +86,11 @@ export default async function PostDetailPage({
           </Suspense>
         ) : null
       }
-    />
+        >
+      <PostComments
+        postId={post._id}
+        initialCommentCount={post.commentCount}
+      />
+    </PostDetailView>
   );
 }
