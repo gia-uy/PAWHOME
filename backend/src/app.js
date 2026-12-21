@@ -12,12 +12,24 @@ import { createPostRouter } from "./routes/post.routes.js";
 
 import { configureUploadService } from "./services/upload.service.js";
 import { createPostMutationService } from "./services/post.service.js";
+import { getPostSummary } from "./services/post-summary.service.js";
+import { bindConversationService, createConversationService } from "./services/conversation.service.js";
+import { createConversationRouter } from "./routes/conversation.routes.js";
+import { createChatEvents } from "./services/chat-events.service.js";
+import { createReportService } from "./services/report.service.js";
+import { createReportRouter } from "./routes/report.routes.js";
 
 const app = express();
+export const chatEvents = createChatEvents();
+export const conversationService = createConversationService({ getPostSummary, events: chatEvents });
+bindConversationService(conversationService);
 
 const uploadService = configureUploadService({
   AppError,
+  canAccessChatImage: (input) => conversationService.canAccessChatImage(input),
 });
+conversationService.setUploadService(uploadService);
+const reportService = createReportService({ getPostSummary });
 
 const postMutationService = createPostMutationService({
   AppError,
@@ -33,6 +45,8 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/conversations", createConversationRouter(conversationService));
+app.use("/api/reports", createReportRouter(reportService));
 
 app.use(
   "/api/uploads",

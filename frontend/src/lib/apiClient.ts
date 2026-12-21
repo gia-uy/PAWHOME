@@ -65,3 +65,8 @@ export async function getApi<T>(path: string): Promise<ApiResult<T>> {
   try { return (await apiClient.get<ApiResult<T>>(path)).data; }
   catch (error) { return apiError(error); }
 }
+
+export async function patchApi<T>(path: string, data: unknown): Promise<ApiResult<T>> {
+  try { return (await apiClient.patch<ApiResult<T>>(path, data)).data; }
+  catch (error) { return apiError(error); }
+}
