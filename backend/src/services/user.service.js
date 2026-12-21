@@ -5,10 +5,18 @@ import { RefreshToken } from "../models/refresh-token.model.js";
 import { AppError } from "../utils/appError.js";
 import { validateChangePassword } from "../validators/auth.validator.js";
 import { userDto } from "./session.service.js";
+import { validateProfilePatch } from "../validators/profile.validator.js";
 
 export async function getCurrentUser(userId) {
   const user = await User.findById(userId);
   if (!user || user.deletedAt) throw new AppError(401, "INVALID_TOKEN", "Phiên truy cập không còn hợp lệ.");
+  return userDto(user);
+}
+
+export async function updateCurrentUser(userId, input) {
+  const patch = validateProfilePatch(input);
+  const user = await User.findOneAndUpdate({ _id: userId, deletedAt: null, isLocked: false, isEmailVerified: true }, { $set: patch }, { returnDocument: "after", runValidators: true });
+  if (!user) throw new AppError(401, "INVALID_TOKEN", "Phiên truy cập không còn hợp lệ.");
   return userDto(user);
 }
 
