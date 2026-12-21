@@ -4,6 +4,8 @@ import {
   type AxiosResponse,
 } from "axios";
 
+import { apiClient, directApiClient } from "@/lib/apiClient";
+
 import type {
   ApiSuccess,
   ApiFailure,
@@ -301,7 +303,11 @@ export function createUploadService({
 // 7. KHỞI TẠO CLIENT KHI TÍCH HỢP
 // ============================================
 
-let configuredService: UploadService | null = null;
+let configuredService: UploadService | null = createUploadService({
+  apiClient,
+  directApiClient,
+  uploadsPath: "/uploads",
+});
 
 export function configureUploadService(
   options: UploadServiceOptions

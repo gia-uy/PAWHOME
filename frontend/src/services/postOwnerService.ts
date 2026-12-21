@@ -4,6 +4,8 @@ import {
   type AxiosResponse,
 } from "axios";
 
+import { apiClient } from "@/lib/apiClient";
+
 import type {
   ApiResponse,
   ApiFailure,
@@ -240,12 +242,17 @@ async function updatePostStatus(
     );
   }
 
-  return {
-  listMine,
-  getMineById,
-  createPost,
-  updatePost,
-  deletePost,
-  updatePostStatus,
-};
+    return {
+    listMine,
+    getMineById,
+    createPost,
+    updatePost,
+    deletePost,
+    updatePostStatus,
+  };
 }
+
+export const ownerPostService = createOwnerPostService(
+  apiClient,
+  "/posts"
+);
