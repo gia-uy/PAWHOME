@@ -1,6 +1,9 @@
 import mongoose from "mongoose";
 import { revalidatePosts } from "./post-revalidation.service.js";
 import Post from "../models/Post.js";
+import { User } from "../models/user.model.js";
+import { AppError as DefaultAppError } from "../utils/appError.js";
+import { createPostSummaryService } from "./post-summary.service.js";
 
 import {
   validateCreatePost,
@@ -560,3 +563,212 @@ async function createPost(authorId, body) {
   return postDto;
 }
 }
+// TV1-12: Admin Post Mutation Service
+export function createAdminPostMutationService({
+  PostModel = Post,
+  UserModel = User,
+  AppError = DefaultAppError,
+  getSummary = createPostSummaryService({ PostModel }).getPostSummary,
+  revalidate = revalidatePosts,
+  runTransaction = (work) => PostModel.db.transaction(work),
+  now = () => new Date(),
+} = {}) {
+  function toObjectId(value, field) {
+    if (
+      typeof value !== "string" ||
+      !/^[a-fA-F0-9]{24}$/.test(value)
+    ) {
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "ID không hợp lệ.",
+        [{ field, message: "ID không hợp lệ." }]
+      );
+    }
+
+    return new mongoose.Types.ObjectId(value);
+  }
+
+  function notFound() {
+    return new AppError(
+      404,
+      "NOT_FOUND",
+      "Không tìm thấy bài đăng."
+    );
+  }
+
+  // Không chỉ dựa vào dữ liệu role do bên gọi truyền vào.
+  async function ensureAdmin(actorId, session) {
+    const id = toObjectId(actorId, "actorId");
+
+    const query = UserModel.findOne({
+      _id: id,
+      role: "admin",
+      isLocked: false,
+      isEmailVerified: true,
+      deletedAt: null,
+    }).select("_id");
+
+    if (session != null) {
+      query.session(session);
+    }
+
+    const admin = await query.exec();
+
+    if (!admin) {
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "Bạn không có quyền quản trị."
+      );
+    }
+  }
+
+  // Nếu Reports cung cấp session, không tự commit
+  // hoặc revalidation trước transaction của Reports.
+  async function executeMutation(work, session) {
+    if (PostModel.db.readyState !== 1) {
+      throw new Error("MongoDB connection is not ready");
+    }
+
+    if (session != null) {
+      const result = await work(session);
+      return result.summary;
+    }
+
+    const result = await runTransaction(work);
+
+    if (result.changed) {
+      try {
+        await revalidate();
+      } catch {
+        console.warn("[posts] Admin revalidation failed.");
+      }
+    }
+
+    return result.summary;
+  }
+
+  // Ẩn hoặc hiện bài đăng.
+  async function setPostVisibility({
+    postId,
+    isHidden,
+    actorId,
+    session,
+  } = {}) {
+    const id = toObjectId(postId, "postId");
+
+    if (typeof isHidden !== "boolean") {
+      throw new AppError(
+        400,
+        "VALIDATION_ERROR",
+        "Trạng thái hiển thị không hợp lệ.",
+        [{
+          field: "isHidden",
+          message: "isHidden phải là boolean.",
+        }]
+      );
+    }
+
+    return executeMutation(async (activeSession) => {
+      await ensureAdmin(actorId, activeSession);
+
+      const current = await getSummary(postId, {
+        session: activeSession,
+      });
+
+      if (!current || current.deletedAt !== null) {
+        throw notFound();
+      }
+
+      // Không thay đổi dữ liệu nếu đã đúng trạng thái.
+      if (current.isHidden === isHidden) {
+        return { summary: current, changed: false };
+      }
+
+      const updated = await PostModel.findOneAndUpdate(
+        { _id: id, deletedAt: null },
+        { $set: { isHidden } },
+        {
+          new: true,
+          runValidators: true,
+          session: activeSession,
+        }
+      ).exec();
+
+      if (!updated) {
+        throw notFound();
+      }
+
+      const summary = await getSummary(postId, {
+        session: activeSession,
+      });
+
+      if (!summary) {
+        throw new Error("Cannot load updated post");
+      }
+
+      return { summary, changed: true };
+    }, session);
+  }
+
+  // Admin xóa mềm bài đăng, không xóa vật lý.
+  async function deletePostByAdmin({
+    postId,
+    actorId,
+    session,
+  } = {}) {
+    const id = toObjectId(postId, "postId");
+
+    return executeMutation(async (activeSession) => {
+      await ensureAdmin(actorId, activeSession);
+
+      const current = await getSummary(postId, {
+        session: activeSession,
+      });
+
+      if (!current) {
+        throw notFound();
+      }
+
+      // Gọi lại không làm thay đổi thời điểm xóa.
+      if (current.deletedAt !== null) {
+        return { summary: current, changed: false };
+      }
+
+      const updated = await PostModel.findOneAndUpdate(
+        { _id: id, deletedAt: null },
+        { $set: { deletedAt: now() } },
+        {
+          new: true,
+          runValidators: true,
+          session: activeSession,
+        }
+      ).exec();
+
+      if (!updated) {
+        throw notFound();
+      }
+
+      const summary = await getSummary(postId, {
+        session: activeSession,
+      });
+
+      if (!summary) {
+        throw new Error("Cannot load deleted post");
+      }
+
+      return { summary, changed: true };
+    }, session);
+  }
+
+  return {
+    setPostVisibility,
+    deletePostByAdmin,
+  };
+}
+
+export const {
+  setPostVisibility,
+  deletePostByAdmin,
+} = createAdminPostMutationService();
