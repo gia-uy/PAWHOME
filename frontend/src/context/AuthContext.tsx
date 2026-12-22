@@ -33,7 +33,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshInFlight ??= refreshAccount().finally(() => { refreshInFlight = null; });
     const result = await refreshInFlight;
     if (version === sessionVersion.current) {
-      if (result.success) accept(result.data);
+      if (result.success) {
+        accept(result.data);
+        const profile = await getApi<UserProfile>("/users/me", true);
+        if (version === sessionVersion.current && profile.success) setUser(profile.data);
+      }
       else clear();
       setIsLoading(false);
     }
@@ -48,7 +52,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (input: LoginInput) => {
     const result = await loginAccount(input);
-    if (result.success) { sessionVersion.current += 1; accept(result.data); setIsLoading(false); }
+    if (result.success) {
+      sessionVersion.current += 1; accept(result.data); setIsLoading(false);
+      const version = sessionVersion.current;
+      void getApi<UserProfile>("/users/me").then((profile) => { if (version === sessionVersion.current && profile.success) setUser(profile.data); });
+    }
     return result;
   }, [accept]);
 
