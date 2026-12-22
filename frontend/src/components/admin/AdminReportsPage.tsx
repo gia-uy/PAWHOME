@@ -2,10 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { AdminGuard } from "@/components/auth/AuthGuard";
 import { useAuth } from "@/context/AuthContext";
 import { Avatar, Button, ConfirmDialog, Pagination } from "@/components/ui";
-import AdminSidebar from "@/components/remaining/AdminSidebar";
 import { deleteAdminReport, getAdminReports, processAdminReport } from "@/services/adminReportService";
 import type { AdminReport, ReportReason, ReportStatus } from "@/types/remaining";
 import layout from "@/components/remaining/AdminUsersFigma.module.css";
@@ -25,7 +23,7 @@ const statusLabels = { pending: "Chờ xử lý", resolved: "Đã xử lý", rej
 type Decision = "resolved" | "rejected" | "hide_post" | "delete_post" | "delete";
 
 function Content() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [items, setItems] = useState<AdminReport[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [status, setStatus] = useState<ReportStatus | "all">("pending");
@@ -79,9 +77,7 @@ function Content() {
     inFlight.current = false;
   }
 
-  return <div className={layout.layout}>
-    <AdminSidebar active="reports" onLogout={() => { void logout(); }} />
-    <main className={layout.main}>
+  return <>
       <div className="mb-7 flex flex-wrap items-center justify-between gap-4"><div><h1 className="font-heading text-3xl font-bold">Báo cáo vi phạm</h1><p className="text-sm text-text-muted">Tiếp nhận và xử lý báo cáo của người dùng.</p></div><div className="flex items-center gap-2"><Avatar name={user?.name ?? "Admin"} size="md" /><span className="text-sm">{user?.name}</span></div></div>
       <div className={styles.columns}>
         <section className="min-w-0 rounded-card border border-border bg-white p-4 sm:p-5" aria-label="Danh sách báo cáo">
@@ -104,9 +100,8 @@ function Content() {
             {selected.status === "pending" ? <><label className="mt-5 block text-sm font-bold">Ghi chú xử lý<textarea className="mt-1 w-full rounded-input border border-border p-3 font-normal" value={note} onChange={(event) => setNote(event.target.value)} maxLength={500} rows={3} /></label><div className="mt-3 grid gap-2"><Button variant="outline" disabled={busy} onClick={() => setDecision("hide_post")}>Ẩn bài đăng</Button><Button variant="danger" disabled={busy} onClick={() => setDecision("delete_post")}>Xóa bài đăng</Button><Button variant="outline" disabled={busy} onClick={() => setDecision("resolved")}>Xử lý, không tác động bài</Button><Button variant="ghost" disabled={busy} onClick={() => setDecision("rejected")}>Bỏ qua báo cáo</Button></div></> : <><p className="mt-4 text-sm text-text-muted">{selected.resolutionNote ?? "Không có ghi chú xử lý."}</p><Button variant="danger" className="mt-4" disabled={busy} onClick={() => setDecision("delete")}>Xóa báo cáo</Button></>}</> : <p className="text-sm text-text-muted">Chọn báo cáo để xem chi tiết.</p>}
         </aside>
       </div>
-    </main>
     <ConfirmDialog isOpen={decision !== null} onClose={() => !busy && setDecision(null)} title={decision === "delete" ? "Xóa báo cáo" : decision === "rejected" ? "Bỏ qua báo cáo" : decision === "hide_post" ? "Ẩn bài đăng" : decision === "delete_post" ? "Xóa bài đăng" : "Xử lý báo cáo"} message={decision === "delete" ? "Báo cáo đã xử lý sẽ được xóa mềm." : decision === "rejected" ? "Báo cáo sẽ chuyển sang trạng thái từ chối." : decision === "hide_post" ? "Bài đăng sẽ bị ẩn và báo cáo được đánh dấu đã xử lý." : decision === "delete_post" ? "Bài đăng sẽ bị xóa mềm và báo cáo được đánh dấu đã xử lý." : "Báo cáo sẽ được đánh dấu đã xử lý, không thay đổi bài đăng."} confirmLabel="Xác nhận" onConfirm={confirmDecision} isLoading={busy} />
-  </div>;
+  </>;
 }
 
-export default function AdminReportsPage() { return <AdminGuard><Content /></AdminGuard>; }
+export default function AdminReportsPage() { return <Content />; }
