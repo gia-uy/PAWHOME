@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import localFont from "next/font/local";
 import { ToastProvider } from "@/components/ui";
 import { AuthProvider } from "@/context/AuthContext";
+import { ChatProvider } from "@/context/ChatContext";
 import "./globals.css";
 
 const titanOne = localFont({
@@ -44,7 +45,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <ToastProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider><ChatProvider>{children}</ChatProvider></AuthProvider>
         </ToastProvider>
       </body>
     </html>

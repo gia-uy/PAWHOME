@@ -1,0 +1,9 @@
+.layout { min-height: 100vh; background: var(--color-background); }
+.sidebar { background: #292524; color: white; padding: 24px 16px; }
+.main { min-width: 0; padding: 28px 24px 64px; }
+.tableWrap { width: 100%; overflow-x: auto; }
+.table { min-width: 780px; width: 100%; border-collapse: collapse; }
+.table th { color: var(--color-text-muted); font-size: 11px; font-weight: 800; text-align: left; text-transform: uppercase; letter-spacing: .04em; padding: 18px 16px 12px; }
+.table td { padding: 13px 16px; border-top: 1px solid #f4f0e8; font-size: 14px; }
+.table tr:hover td { background: #fffef8; }
+@media (min-width: 900px) { .layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); } .sidebar { min-height: 100vh; } .main { padding: 32px 40px 64px; } }

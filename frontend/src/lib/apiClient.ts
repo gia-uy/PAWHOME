@@ -70,3 +70,8 @@ export async function patchApi<T>(path: string, data: unknown): Promise<ApiResul
   try { return (await apiClient.patch<ApiResult<T>>(path, data)).data; }
   catch (error) { return apiError(error); }
 }
+
+export async function deleteApi<T>(path: string): Promise<ApiResult<T>> {
+  try { return (await apiClient.delete<ApiResult<T>>(path)).data; }
+  catch (error) { return apiError(error); }
+}
