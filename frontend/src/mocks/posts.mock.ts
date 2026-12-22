@@ -6,6 +6,7 @@
  * or Upload modules. Location codes come from shared/locations.json 2025-07-01.
  */
 import type { OwnerPostDto, PostAuthor, PostDto } from "@/types/post";
+import { getMockCommentCount } from "./comments.mock";
 
 export const MOCK_LOCATIONS_VERSION = "2025-07-01";
 
@@ -361,8 +362,7 @@ function toPostDto(record: MockPostRecord): PostDto {
     customSpecies, breed, gender, ageMonths, colors: [...colors],
     characteristics, description, city, area, eventDate, healthCondition,
     adoptionCondition, images, status,
-    // Comment fixtures will be implemented in the Comments task.
-    commentCount: 0,
+    commentCount: getMockCommentCount(_id),
     createdAt, updatedAt,
   };
 }

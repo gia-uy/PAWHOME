@@ -4,6 +4,10 @@ import {
 } from "../validators/post.validator.js";
 
 import {
+  getPublicPostMatches,
+} from "../services/post-matching.service.js";
+
+import {
     listPublicPosts,
     getPublicPostById,
     listOwnerPosts,
@@ -57,6 +61,7 @@ function internalError(res) {
 export function createPublicPostController({
   listPosts = listPublicPosts,
   getPost = getPublicPostById,
+  getMatches = getPublicPostMatches,
 } = {}) {
 
   // GET /api/posts
@@ -107,10 +112,55 @@ export function createPublicPostController({
     }
   }
 
-  return {
-    getPosts,
-    getPostById,
-  };
+  // GET /api/posts/:id/matches
+async function getPostMatches(req, res) {
+  res.set("Cache-Control", "no-store");
+
+  const { id } = req.params;
+
+  if (
+    typeof id !== "string" ||
+    !OBJECT_ID.test(id)
+  ) {
+    return validationError(res, [{
+      field: "id",
+      message: "ID bài đăng không hợp lệ.",
+    }]);
+  }
+
+  try {
+    const data = await getMatches(id);
+
+    if (!data) {
+      return res.status(404).json({
+        success: false,
+        data: null,
+        message: "Không tìm thấy bài đăng.",
+        code: "NOT_FOUND",
+        errors: [],
+      });
+    }
+
+    return success(res, data);
+  } catch {
+    console.error("[posts] Matching failed.");
+
+    return res.status(500).json({
+      success: false,
+      data: null,
+      message:
+        "Không thể tải gợi ý tương đồng. Vui lòng thử lại.",
+      code: "INTERNAL_ERROR",
+      errors: [],
+    });
+  }
+}
+
+return {
+  getPosts,
+  getPostById,
+  getPostMatches,
+};
 }
 function getOwnerId(req, res) {
     const user = req.user;
@@ -237,11 +287,13 @@ export function createPostMutationController({
   createPost,
   updatePost,
   deletePost,
+  updatePostStatus,
 } = {}) {
   if (
     typeof createPost !== "function" ||
     typeof updatePost !== "function" ||
-    typeof deletePost !== "function"
+    typeof deletePost !== "function" ||
+    typeof updatePostStatus !== "function"
   ) {
     throw new TypeError("Post mutation services are required.");
   }
@@ -329,9 +381,43 @@ export function createPostMutationController({
     }
   }
 
-  return {
-    create,
-    update,
-    remove,
-  };
+  // PATCH /api/posts/:id/status
+async function updateStatus(req, res, next) {
+  const ownerId = getOwnerId(req, res);
+
+  if (!ownerId) {
+    return;
+  }
+
+  const { id } = req.params;
+
+  if (
+    typeof id !== "string" ||
+    !OBJECT_ID.test(id)
+  ) {
+    return validationError(res, [{
+      field: "id",
+      message: "ID bài đăng không hợp lệ.",
+    }]);
+  }
+
+  try {
+    const data = await updatePostStatus(
+      ownerId,
+      id,
+      req.body
+    );
+
+    return success(res, data);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+return {
+  create,
+  update,
+  remove,
+  updateStatus,
+};
 }

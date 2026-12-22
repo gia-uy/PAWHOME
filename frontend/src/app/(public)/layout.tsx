@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-
 import { AuthenticatedMainLayout } from "@/components/auth/AuthenticatedMainLayout";
+import { AuthenticatedSavedPostProvider } from "@/components/saved-posts/AuthenticatedSavedPostProvider";
 
 export default function PublicLayout({
   children,
@@ -9,7 +9,9 @@ export default function PublicLayout({
 }>) {
   return (
     <AuthenticatedMainLayout>
-      {children}
+      <AuthenticatedSavedPostProvider>
+        {children}
+      </AuthenticatedSavedPostProvider>
     </AuthenticatedMainLayout>
   );
 }

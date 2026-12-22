@@ -5,6 +5,7 @@ import {
   buildPublicPostFilter,
   makeKeywordRegex,
   publicPostSort,
+  publicPostJoinStages,
   toPublicPostDto,
 } from "../src/services/post-read.helpers.js";
 
@@ -207,4 +208,21 @@ test("MongoDB chưa kết nối", async () => {
     () => service.listPublicPosts({}),
     /connection is not ready/
   );
+});
+
+test("commentCount đếm mọi bình luận còn tồn tại của bài đăng", () => {
+  const lookup = publicPostJoinStages().find(
+    (stage) => stage.$lookup?.from === "comments",
+  )?.$lookup;
+
+  assert.ok(lookup);
+  assert.deepEqual(lookup.let, { postId: "$_id" });
+  assert.deepEqual(lookup.pipeline, [
+    {
+      $match: {
+        $expr: { $eq: ["$postId", "$$postId"] },
+      },
+    },
+    { $count: "count" },
+  ]);
 });

@@ -207,6 +207,11 @@ export type UpdatePostPayload = Partial<
   Omit<CreatePostPayload, "type">
 >;
 
+// PATCH /api/posts/:id/status
+export interface UpdatePostStatusPayload {
+  status: PostStatus;
+}
+
 // GET /api/posts/mine
 
 export interface OwnerPostListQuery {
@@ -220,4 +225,15 @@ export interface OwnerPostListQuery {
 export interface DeletePostResult {
   postId: string;
   deleted: true;
+}
+
+// GET /api/posts/:id/matches
+
+export interface PostMatchDto {
+  post: PostDto;
+  matchScore: number;
+}
+
+export interface PostMatchesResult {
+  items: PostMatchDto[];
 }
