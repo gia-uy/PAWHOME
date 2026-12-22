@@ -3,7 +3,13 @@ import Link from "next/link";
 import { FileText, Flag, Home, LogOut, MessageCircle, Users } from "lucide-react";
 import styles from "./AdminUsersFigma.module.css";
 
-export default function AdminSidebar({ active, onLogout }: { active: "users" | "reports"; onLogout: () => void }) {
+export default function AdminSidebar({
+  active,
+  onLogout,
+}: {
+  active: "users" | "posts" | "comments" | "reports";
+  onLogout: () => void;
+}) {
   const links = [
     { href: "/admin/users", label: "Tài khoản", key: "users", icon: Users },
     { href: "/admin/posts", label: "Bài đăng", key: "posts", icon: FileText },

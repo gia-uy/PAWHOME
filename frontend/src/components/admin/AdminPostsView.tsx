@@ -8,6 +8,7 @@ import {
 
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import {
   Check,
@@ -56,6 +57,7 @@ import type {
 
 interface AdminPostsViewProps {
   service: AdminContentService;
+  headerActions?: ReactNode;
 }
 
 type PostAction = {
@@ -184,6 +186,7 @@ function FilterPill({
 
 export default function AdminPostsView({
   service,
+  headerActions,
 }: AdminPostsViewProps) {
   const { toast } = useToast();
 
@@ -343,7 +346,8 @@ export default function AdminPostsView({
   return (
     <section className="w-full min-w-0 space-y-6">
       {/* Tiêu đề trang */}
-      <header>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+  <div className="min-w-0">
         <h1
           className="font-heading text-h2
             font-extrabold text-text"
@@ -355,7 +359,10 @@ export default function AdminPostsView({
           Ẩn hoặc xóa bài đăng vi phạm
           (mua bán, thu phí, nội dung sai sự thật).
         </p>
-      </header>
+        </div>
+
+  {headerActions}
+</header>
 
       <div
         className="overflow-hidden
