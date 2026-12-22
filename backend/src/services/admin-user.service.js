@@ -13,6 +13,10 @@ function validId(id) {
   return id;
 }
 
+function isSelf(adminId, id) {
+  return String(adminId).toLowerCase() === id.toLowerCase();
+}
+
 export async function listAdminUsers(query) {
   const keyword = typeof query.keyword === "string" ? query.keyword.trim() : "";
   if (keyword.length > 100 || (query.keyword !== undefined && typeof query.keyword !== "string")) throw invalid("keyword");
@@ -33,7 +37,7 @@ export async function listAdminUsers(query) {
 
 export async function setAdminUserLock(adminId, id, input) {
   validId(id);
-  if (adminId === id) throw new AppError(403, "FORBIDDEN", "Bạn không thể tự khóa hoặc mở khóa tài khoản của mình.");
+  if (isSelf(adminId, id)) throw new AppError(403, "FORBIDDEN", "Bạn không thể tự khóa hoặc mở khóa tài khoản của mình.");
   if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).length !== 1 || typeof input.isLocked !== "boolean") throw invalid("isLocked");
   return mongoose.connection.transaction(async (session) => {
     const user = await User.findOneAndUpdate({ _id: id, deletedAt: null }, { $set: { isLocked: input.isLocked } }, { returnDocument: "after", session, runValidators: true });
@@ -45,7 +49,7 @@ export async function setAdminUserLock(adminId, id, input) {
 
 export async function deleteAdminUser(adminId, id) {
   validId(id);
-  if (adminId === id) throw new AppError(403, "FORBIDDEN", "Bạn không thể tự xóa tài khoản của mình.");
+  if (isSelf(adminId, id)) throw new AppError(403, "FORBIDDEN", "Bạn không thể tự xóa tài khoản của mình.");
   return mongoose.connection.transaction(async (session) => {
     const user = await User.findOneAndUpdate({ _id: id, deletedAt: null }, { $set: { deletedAt: new Date() } }, { returnDocument: "after", session });
     if (!user) throw new AppError(404, "NOT_FOUND", "Không tìm thấy tài khoản.");
