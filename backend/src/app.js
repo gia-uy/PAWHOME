@@ -24,6 +24,7 @@ import { createReportService } from "./services/report.service.js";
 import { createReportRouter } from "./routes/report.routes.js";
 import { createAdminReportService } from "./services/admin-report.service.js";
 import { createAdminReportRouter } from "./routes/admin-report.routes.js";
+import adminUserRoutes from "./routes/admin-user.routes.js";
 
 const app = express();
 export const chatEvents = createChatEvents();
@@ -55,6 +56,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/conversations", createConversationRouter(conversationService));
 app.use("/api/reports", createReportRouter(reportService));
 app.use("/api/admin/reports", createAdminReportRouter(adminReportService));
+app.use("/api/admin/users", adminUserRoutes);
 
 app.use(
   "/api/uploads",
