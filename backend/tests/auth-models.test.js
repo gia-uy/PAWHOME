@@ -7,7 +7,7 @@ import { EmailVerificationToken } from "../src/models/email-verification-token.m
 
 test("Auth models use only the four approved collections and fields", () => {
   const expected = [
-    [User, "users", ["_id", "name", "email", "passwordHash", "avatarId", "phone", "bio", "role", "isLocked", "isEmailVerified", "emailVerifiedAt", "deletedAt", "createdAt", "updatedAt", "__v"]],
+    [User, "users", ["_id", "name", "email", "passwordHash", "avatarId", "phone", "bio", "city", "area", "role", "isLocked", "isEmailVerified", "emailVerifiedAt", "deletedAt", "createdAt", "updatedAt", "__v"]],
     [RefreshToken, "refreshtokens", ["_id", "userId", "tokenHash", "expiresAt", "revokedAt", "createdAt", "__v"]],
     [PasswordResetToken, "passwordresettokens", ["_id", "userId", "tokenHash", "expiresAt", "usedAt", "createdAt", "__v"]],
     [EmailVerificationToken, "emailverificationtokens", ["_id", "userId", "tokenHash", "expiresAt", "usedAt", "createdAt", "__v"]],

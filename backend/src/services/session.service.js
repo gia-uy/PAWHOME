@@ -15,10 +15,11 @@ function secrets() {
   return { access: process.env.JWT_ACCESS_SECRET, refresh: process.env.JWT_REFRESH_SECRET };
 }
 
-export function userDto(user) {
+export function userDto(user, avatarUrl = null) {
   return { _id: user._id.toString(), name: user.name, email: user.email,
-    avatarId: user.avatarId?.toString() ?? null, avatarUrl: null, phone: user.phone ?? null,
-    bio: user.bio ?? null, role: user.role, isEmailVerified: user.isEmailVerified };
+    avatarId: user.avatarId?.toString() ?? null, avatarUrl, phone: user.phone ?? null,
+    bio: user.bio ?? null, city: user.city ?? null, area: user.area ?? null,
+    role: user.role, isEmailVerified: user.isEmailVerified };
 }
 
 export function getAccessSecret() {

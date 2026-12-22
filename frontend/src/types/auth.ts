@@ -42,3 +42,8 @@ export type ForgotPasswordAction = EmailLinkRequestAction;
 export type ResetPasswordInput = { token: string; password: string; confirmPassword: string };
 export type ResetPasswordFields = Pick<ResetPasswordInput, "password" | "confirmPassword">;
 export type ResetPasswordAction = (input: ResetPasswordInput) => Promise<ApiResult<null>>;
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+  confirmPassword: string;
+}
