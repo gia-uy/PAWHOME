@@ -8,6 +8,7 @@ import Footer from "./Footer";
 import MobileNavigation from "./MobileNavigation";
 import { CreatePostLinkProvider } from "./CreatePostLink";
 import type { LayoutAuthState } from "./layoutAuth.types";
+import { useChatNotifications } from "@/hooks/useChatNotifications";
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -23,7 +24,7 @@ interface MainLayoutProps {
 export default function MainLayout({
   children,
   auth,
-  unreadCount = 0,
+  unreadCount: unreadCountProp,
   savedCount = 0,
   onSearchClick,
   onReportsClick,
@@ -33,6 +34,8 @@ export default function MainLayout({
   const isLoading = auth?.isLoading ?? false;
   const user = !isLoading && auth?.isAuthenticated ? auth.user : null;
   const isAuthenticated = user !== null;
+  const { unreadCount: liveUnreadCount } = useChatNotifications();
+  const unreadCount = unreadCountProp ?? liveUnreadCount;
 
   const handleLogout = async () => {
     if (!auth) return;
