@@ -37,6 +37,8 @@ Trang /about (SSG, Uy) chỉ đọc nội dung tĩnh từ mã nguồn; không tr
 | avatarId             | ObjectId/null | Tham chiếu uploads, purpose avatar |
 | phone                | String/null   | Không bắt buộc, riêng tư           |
 | bio                  | String/null   | Giới thiệu, không bắt buộc         |
+| city                 | String/null   | Mã tỉnh/thành khu vực sống, tùy chọn; từ danh mục mục 15 |
+| area                 | String/null   | Mã xã/phường khu vực sống, tùy chọn; thuộc city |
 | role                 | String enum   | user/admin; mặc định user          |
 | isLocked             | Boolean       | Mặc định false                     |
 | isEmailVerified      | Boolean       | Mặc định false; admin seed true    |
@@ -44,7 +46,7 @@ Trang /about (SSG, Uy) chỉ đọc nội dung tĩnh từ mã nguồn; không tr
 | deletedAt            | Date/null     | null nếu chưa xóa                  |
 | createdAt, updatedAt | Date          | timestamps                         |
 
-Đăng ký nhận name/email/password/confirmPassword, không nhận role từ client. Chỉ login sau khi xác minh Email bằng link; tài khoản khóa/xóa không được đăng nhập. Không đổi Email. Sửa name/avatarId/phone/bio qua Server Action updateProfile (Next.js gọi PATCH /api/users/me từ server; Express cập nhật Users). Không truy cập MongoDB trực tiếp từ Next.js; không đổi Schema. Đổi mật khẩu qua API riêng. Admin khóa khác với xóa mềm; không tự khóa/xóa tài khoản mình. Không trả passwordHash, token, email/phone của người khác cho public. Public profile chỉ name, avatarUrl, bio và bài công khai; avatarUrl được lấy từ Upload, không lưu thay avatarId. Tài khoản seed Admin đã xác minh. Chuẩn hóa email nhất quán trước khi kiểm tra unique.
+Đăng ký nhận name/email/password/confirmPassword, không nhận role từ client. Chỉ login sau khi xác minh Email bằng link; tài khoản khóa/xóa không được đăng nhập. Không đổi Email. Sửa name/avatarId/phone/bio/city/area qua Server Action updateProfile (Next.js gọi PATCH /api/users/me từ server; Express cập nhật Users). city/area là khu vực sống tùy chọn, cùng null hoặc cùng thuộc danh mục mục 15; không tự gán vào bài đăng. Không truy cập MongoDB trực tiếp từ Next.js. Đổi mật khẩu qua API riêng. Admin khóa khác với xóa mềm; không tự khóa/xóa tài khoản mình. Không trả passwordHash, token, email/phone của người khác cho public. Public profile chỉ name, avatarUrl, bio và bài công khai; avatarUrl được lấy từ Upload, không lưu thay avatarId. Tài khoản seed Admin đã xác minh. Chuẩn hóa email nhất quán trước khi kiểm tra unique.
 
 # 3. Posts – Uy
 

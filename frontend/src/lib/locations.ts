@@ -13,3 +13,6 @@ export function getLocationLabel(city: string, area: string): string {
   const ward = province?.wards.find((item) => item.code === area);
   return [ward?.name, province?.name].filter(Boolean).join(", ") || "Chưa rõ khu vực";
 }
+
+export function wardsFor(city: string) { return getWards(city); }
+export function isValidLocation(city: string, area: string) { return wardsFor(city).some((ward) => ward.code === area); }

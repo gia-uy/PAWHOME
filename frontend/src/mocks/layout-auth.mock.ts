@@ -27,6 +27,8 @@ function fixtureUser(role: "user" | "admin"): LayoutUserProfile {
     avatarUrl: null,
     phone: null,
     bio: null,
+    city: null,
+    area: null,
     role,
     isEmailVerified: true,
   };

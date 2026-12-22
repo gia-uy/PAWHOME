@@ -9,6 +9,8 @@ export type LayoutUserProfile = {
   avatarUrl: string | null;
   phone: string | null;
   bio: string | null;
+  city: string | null;
+  area: string | null;
   role: "user" | "admin";
   isEmailVerified: boolean;
 };
