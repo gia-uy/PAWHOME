@@ -186,7 +186,6 @@ export function publicPostJoinStages() {
         pipeline: [
           {
             $match: {
-              deletedAt: null,
               $expr: {
                 $eq: ["$postId", "$$postId"],
               },

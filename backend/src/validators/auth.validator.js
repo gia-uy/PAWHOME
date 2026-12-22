@@ -79,3 +79,16 @@ export function validateResetPassword(input) {
   if (errors.length) throw new AppError(400, "VALIDATION_ERROR", "Vui lòng kiểm tra lại thông tin.", errors);
   return { token: input.token, password: input.password };
 }
+
+export function validateChangePassword(input) {
+  const errors = [];
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new AppError(400, "VALIDATION_ERROR", "Vui lòng kiểm tra lại thông tin.");
+  for (const field of Object.keys(input)) {
+    if (!["currentPassword", "newPassword", "confirmPassword"].includes(field)) errors.push({ field, message: "Trường này không được phép gửi." });
+  }
+  if (typeof input.currentPassword !== "string" || !input.currentPassword) errors.push({ field: "currentPassword", message: "Vui lòng nhập mật khẩu hiện tại." });
+  if (passwordError(input.newPassword)) errors.push({ field: "newPassword", message: "Mật khẩu phải dài 8–72 byte UTF-8, có chữ và số." });
+  if (typeof input.confirmPassword !== "string" || input.confirmPassword !== input.newPassword) errors.push({ field: "confirmPassword", message: "Mật khẩu xác nhận chưa khớp." });
+  if (errors.length) throw new AppError(400, "VALIDATION_ERROR", "Vui lòng kiểm tra lại thông tin.", errors);
+  return { currentPassword: input.currentPassword, newPassword: input.newPassword };
+}

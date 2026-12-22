@@ -3,7 +3,10 @@ import { success } from "./utils/response.js";
 import { AppError } from "./utils/appError.js";
 import { errorHandler, notFound } from "./middleware/error.middleware.js";
 import { requireAuth } from "./middleware/auth.middleware.js";
+
 import { uploadCors } from "./middleware/upload-cors.middleware.js";
+import { createCommentRouter } from "./routes/comment.routes.js";
+import { createSavedPostRouter } from "./routes/saved-post.routes.js";
 
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
@@ -68,6 +71,24 @@ app.use(
   createPostRouter({
     requireAuth,
     mutationDependencies: postMutationService,
+  })
+);
+
+app.use(
+  "/api",
+  createCommentRouter({
+    requireAuth,
+    AppError,
+    success,
+  })
+);
+
+app.use(
+  "/api/saved-posts",
+  createSavedPostRouter({
+    requireAuth,
+    AppError,
+    success,
   })
 );
 

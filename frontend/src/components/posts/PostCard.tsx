@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Check, Clock3, MapPin } from "lucide-react";
+import { Check, Clock3, MapPin } from "lucide-react";
+import BookmarkButton from "@/components/saved-posts/BookmarkButton";
 import type { PostDto, PostType } from "@/types/post";
 import { getLocationLabel } from "@/lib/locations";
 import { formatPostDate, getAuthorInitials, getPetInfo, getPostStatusLabel } from "@/lib/post-presentation";
@@ -36,6 +37,7 @@ export function PostCard({ post, layout = "default" }: PostCardProps) {
   const completed = isCategory && post.status === "completed";
 
   return (
+  <div className="relative h-full w-full min-w-0">
     <Link
       href={`/posts/${post._id}`}
       aria-label={`Xem bài đăng: ${post.title}`}
@@ -84,18 +86,6 @@ export function PostCard({ post, layout = "default" }: PostCardProps) {
           {category.label}
         </span>
 
-        {/* Save interaction is implemented in TV1-09, not here. */}
-        <span
-          aria-hidden="true"
-          className="
-            absolute right-[10px] top-[10px]
-            flex size-9 items-center justify-center
-            rounded-full bg-card text-text-muted opacity-50
-            shadow-sm
-          "
-        >
-          <Bookmark size={18} />
-        </span>
       </div>
 
       {/* Card Content */}
@@ -181,6 +171,13 @@ export function PostCard({ post, layout = "default" }: PostCardProps) {
           </span>
         </div>
       </div>
-    </Link>
+        </Link>
+
+    <BookmarkButton
+      postId={post._id}
+      variant="icon"
+      className={`absolute right-[19px] top-[19px] z-10 ${list ? "sm:left-[213px] sm:right-auto" : ""}`}
+    />
+  </div>
   );
 }

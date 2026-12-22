@@ -47,6 +47,7 @@ import type {
   OwnerPostDto,
   Paged,
   PostListStatus,
+  PostStatus,
 } from "@/types/post";
 
 interface MyPostsViewProps {
@@ -79,6 +80,29 @@ const statusOptions = [
   },
 ];
 
+const statusActionLabels = {
+  lost: {
+    active: "Đánh dấu đã tìm thấy",
+    completed: "Tiếp tục tìm kiếm",
+  },
+
+  found: {
+    active: "Đánh dấu đã về với chủ",
+    completed: "Tiếp tục tìm chủ",
+  },
+
+  adoption: {
+    active: "Đánh dấu đã được nhận nuôi",
+    completed: "Tiếp tục tìm người nhận nuôi",
+  },
+} as const;
+
+interface StatusTarget {
+  post: OwnerPostDto;
+  nextStatus: PostStatus;
+  service: OwnerPostService;
+}
+
 export default function MyPostsView({
   service,
 }: MyPostsViewProps) {
@@ -102,6 +126,39 @@ export default function MyPostsView({
 
   // Ngăn gửi yêu cầu xóa nhiều lần
   const deletingRef = useRef(false);
+
+  const [statusTarget, setStatusTarget] =
+  useState<StatusTarget | null>(null);
+
+const [isUpdatingStatus, setIsUpdatingStatus] =
+  useState(false);
+
+const statusUpdatingRef = useRef(false);
+
+const statusScopeRef = useRef<object | null>(
+  null
+);
+
+const currentStatusTarget =
+  statusTarget?.service === service
+    ? statusTarget
+    : null;
+
+const isBusy = isDeleting || isUpdatingStatus;
+
+// Bỏ qua kết quả cũ khi service thay đổi
+// hoặc component đã unmount
+useEffect(() => {
+  const scope = {};
+
+  statusScopeRef.current = scope;
+
+  return () => {
+    if (statusScopeRef.current === scope) {
+      statusScopeRef.current = null;
+    }
+  };
+}, [service]);
 
   // Tải danh sách bài đăng của tôi
 
@@ -177,9 +234,13 @@ export default function MyPostsView({
   // Xử lý xác nhận xóa mềm
 
   async function handleDelete() {
-    if (!deleteTarget || deletingRef.current) {
-      return;
-    }
+    if (
+  !deleteTarget ||
+  deletingRef.current ||
+  statusUpdatingRef.current
+) {
+  return;
+}
 
     deletingRef.current = true;
     setIsDeleting(true);
@@ -224,6 +285,78 @@ export default function MyPostsView({
       setDeleteTarget(null);
     }
   }
+  async function handleUpdateStatus() {
+  if (
+    !currentStatusTarget ||
+    statusUpdatingRef.current ||
+    deletingRef.current
+  ) {
+    return;
+  }
+
+  const scope = statusScopeRef.current;
+
+  if (!scope) {
+    return;
+  }
+
+  const { post, nextStatus } = currentStatusTarget;
+
+  statusUpdatingRef.current = true;
+  setIsUpdatingStatus(true);
+
+  try {
+    const result = await service.updatePostStatus(
+      post._id,
+      { status: nextStatus }
+    );
+
+    if (statusScopeRef.current !== scope) {
+      return;
+    }
+
+    if (!result.success) {
+      toast({
+        type: "error",
+        message: result.message,
+      });
+
+      return;
+    }
+
+    toast({
+      type: "success",
+      message: "Cập nhật trạng thái bài đăng thành công!",
+    });
+
+    setStatusTarget(null);
+
+    // Tải lại dữ liệu theo bộ lọc hiện tại
+    setAttempt((value) => value + 1);
+  } catch {
+    if (statusScopeRef.current !== scope) {
+      return;
+    }
+
+    toast({
+      type: "error",
+      message:
+        "Không thể cập nhật trạng thái. Vui lòng thử lại.",
+    });
+  } finally {
+    statusUpdatingRef.current = false;
+
+    if (statusScopeRef.current !== null) {
+      setIsUpdatingStatus(false);
+    }
+  }
+}
+
+function closeStatusDialog() {
+  if (!statusUpdatingRef.current) {
+    setStatusTarget(null);
+  }
+}
 
   return (
     <main
@@ -275,7 +408,7 @@ export default function MyPostsView({
             label="Trạng thái bài đăng"
             options={statusOptions}
             value={status}
-            disabled={isDeleting}
+            disabled={isBusy}
             onChange={(event) => {
               setStatus(
                 event.target.value as PostListStatus
@@ -473,6 +606,27 @@ export default function MyPostsView({
                       items-center gap-3
                       sm:flex-col sm:items-end"
                   >
+                    <Button
+  variant={
+    post.status === "active"
+      ? "primary"
+      : "outline"
+  }
+  disabled={isBusy}
+  onClick={() => {
+    setStatusTarget({
+      post,
+      service,
+      nextStatus:
+        post.status === "active"
+          ? "completed"
+          : "active",
+    });
+  }}
+  className="max-w-full whitespace-normal text-center"
+>
+  {statusActionLabels[post.type][post.status]}
+</Button>
                     <Link
                       href={`/posts/${post._id}/edit`}
                       className="inline-flex items-center
@@ -490,7 +644,7 @@ export default function MyPostsView({
 
                     <Button
                       variant="danger"
-                      disabled={isDeleting}
+                      disabled={isBusy}
                       onClick={() => setDeleteTarget(post)}
                     >
                       <Trash2
@@ -514,9 +668,9 @@ export default function MyPostsView({
                 current.response.data.totalPages
               }
               onPageChange={(nextPage) => {
-                if (!isDeleting) {
-                  setPage(nextPage);
-                }
+                if (!isBusy) {
+                    setPage(nextPage);
+                    }
               }}
             />
           </div>
@@ -539,6 +693,38 @@ export default function MyPostsView({
         isLoading={isDeleting}
         onConfirm={handleDelete}
       />
+
+      {/* Popup xác nhận cập nhật trạng thái */}
+
+<ConfirmDialog
+  isOpen={currentStatusTarget !== null}
+  onClose={closeStatusDialog}
+  title={
+    currentStatusTarget?.nextStatus === "completed"
+      ? "Xác nhận hoàn thành bài đăng"
+      : "Xác nhận mở lại bài đăng"
+  }
+  message={
+    currentStatusTarget
+      ? `Bạn có chắc chắn muốn chuyển bài đăng "${
+          currentStatusTarget.post.title
+        }" sang trạng thái "${
+          getPostStatusLabel({
+            ...currentStatusTarget.post,
+            status: currentStatusTarget.nextStatus,
+          })
+        }" không?`
+      : ""
+  }
+  confirmLabel={
+    currentStatusTarget?.nextStatus === "completed"
+      ? "Hoàn thành"
+      : "Mở lại"
+  }
+  cancelLabel="Hủy"
+  isLoading={isUpdatingStatus}
+  onConfirm={handleUpdateStatus}
+/>
     </main>
   );
 }
