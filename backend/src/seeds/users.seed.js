@@ -3,11 +3,21 @@ import mongoose from "mongoose";
 import { User } from "../models/user.model.js";
 
 export const seedUsersFixture = [
-  { _id: "690000000000000000000001", name: "Quản trị PawHome", email: "admin.seed@example.invalid", role: "admin", isEmailVerified: true, isLocked: false },
-  { _id: "690000000000000000000002", name: "Người dùng Một", email: "user1.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
-  { _id: "690000000000000000000003", name: "Người dùng Hai", email: "user2.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000001", name: "Quản trị PawHome", email: "pawhome.support@gmail.com", role: "admin", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000002", name: "Bảo Ngọc", email: "user1.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000003", name: "Tuấn Kiệt", email: "user2.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
   { _id: "690000000000000000000004", name: "Người dùng Chưa Xác Minh", email: "unverified.seed@example.invalid", role: "user", isEmailVerified: false, isLocked: false },
   { _id: "690000000000000000000005", name: "Người dùng Bị Khóa", email: "locked.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: true },
+  { _id: "690000000000000000000006", name: "Minh Anh", email: "minhanh.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000007", name: "Quốc Bảo", email: "quocbao.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000008", name: "Hà My", email: "hamy.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000009", name: "Gia Huy", email: "giahuy.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000010", name: "Ngọc Linh", email: "ngoclinh.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000011", name: "Thanh Tùng", email: "thanhtung.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000012", name: "Thảo Vy", email: "thaovy.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000013", name: "Đức Minh", email: "ducminh.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000014", name: "Phương Nhi", email: "phuongnhi.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
+  { _id: "690000000000000000000015", name: "Hoàng Nam", email: "hoangnam.seed@example.invalid", role: "user", isEmailVerified: true, isLocked: false },
 ];
 
 export function validateSeedPassword(password) {
