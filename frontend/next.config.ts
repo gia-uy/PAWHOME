@@ -4,6 +4,18 @@ import path from "node:path";
 const nextConfig: NextConfig = {
   cacheComponents: false,
 
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "res.cloudinary.com",
+        port: "",
+        pathname: "/*/image/upload/**",
+        search: "",
+      },
+    ],
+  },
+
   turbopack: {
     root: path.resolve(__dirname, ".."),
 

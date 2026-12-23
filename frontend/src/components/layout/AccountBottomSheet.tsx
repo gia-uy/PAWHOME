@@ -187,8 +187,21 @@ useEffect(() => {
 
         {/* User Information */}
         <Link
-          href="/profile"
-          onClick={onClose}
+          href="/profile#thong-tin"
+            onClick={(event) => {
+  onClose();
+
+  if (
+    pathname === "/profile" &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey
+  ) {
+    event.preventDefault();
+    window.location.hash = "thong-tin";
+  }
+}}
           className="mb-4 flex items-center gap-3 rounded-card bg-primary-soft/60 p-3"
         >
           <Avatar
@@ -235,7 +248,21 @@ useEffect(() => {
               <Link
                 key={item.href}
                 href={item.href}
-                onClick={onClose}
+                onClick={(event) => {
+  onClose();
+
+  if (
+    item.href === "/profile" &&
+    pathname === "/profile" &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey
+  ) {
+    event.preventDefault();
+    window.location.hash = "thong-tin";
+  }
+}}
                 aria-current={active ? "page" : undefined}
                 className={`
                   flex min-h-12 items-center gap-3
