@@ -53,7 +53,11 @@ export function ReportButton({ postId, iconOnly = false }: { postId: string; ico
   return <>
     {iconOnly
       ? <button type="button" title="Báo cáo bài đăng" aria-label="Báo cáo bài đăng" disabled={auth.isLoading} onClick={() => auth.isAuthenticated ? setOpen(true) : setLoginOpen(true)} className="rounded-full p-2 text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50"><Flag size={18} aria-hidden="true" /></button>
-      : <Button variant="outline" disabled={auth.isLoading} onClick={() => auth.isAuthenticated ? setOpen(true) : setLoginOpen(true)}>Báo cáo bài viết</Button>}
+      : <Button variant="outline" disabled={auth.isLoading} onClick={() => auth.isAuthenticated ? setOpen(true) : setLoginOpen(true) } >
+  <Flag size={18} aria-hidden="true" />
+  Báo cáo bài viết
+  </Button>
+}
     <LoginRequiredModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} returnTo={pathname} />
     <Modal isOpen={open} onClose={() => { if (!busy) setOpen(false); }} title="Báo cáo bài viết">
       <form onSubmit={submit} className="space-y-4">

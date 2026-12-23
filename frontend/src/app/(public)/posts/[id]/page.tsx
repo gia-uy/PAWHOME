@@ -3,6 +3,11 @@ import { notFound } from "next/navigation";
 import { PostComments } from "@/components/comments/PostComments";
 
 import {
+  PostContactAction,
+  PostReportAction,
+} from "@/components/posts/PostDetailActions";
+
+import {
   getServerPostById,
   getServerPostMatches,
 } from "@/services/postServerService";
@@ -64,8 +69,20 @@ export default async function PostDetailPage({
 
   return (
     <PostDetailView
-      post={post}
-      matching={
+  post={post}
+  contactAction={
+    <PostContactAction
+      postId={post._id}
+      authorId={post.authorId}
+    />
+  }
+  reportAction={
+    <PostReportAction
+      postId={post._id}
+      authorId={post.authorId}
+    />
+  }
+  matching={
         post.type !== "adoption" ? (
           <Suspense
             fallback={
