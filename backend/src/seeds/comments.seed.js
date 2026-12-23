@@ -12,6 +12,11 @@ import { User } from "../models/user.model.js";
 import {
   USER_1,
   USER_2,
+  USER_009,
+  USER_012,
+  USER_013,
+  USER_014,
+  USER_015,
   assertContentSeedTarget,
   seedObjectId,
 } from "./content-fixtures.js";
@@ -52,63 +57,63 @@ function reply(
 
 export const commentSeedFixtures = [
   root(
-    1, 1, USER_2,
+    1, 1, USER_012,
     "Mình thấy một bé mèo có màu lông tương tự."
   ),
 
   root(
-    2, 1, USER_2,
+    2, 1, USER_013,
     "Mong bé sớm được về nhà."
   ),
 
   root(
-    3, 2, USER_1,
+    3, 2, USER_014,
     "Mình đã chia sẻ bài đăng cho bạn bè."
   ),
 
   root(
-    4, 5, USER_1,
+    4, 5, USER_015,
     "Bé có đeo vòng cổ không bạn?"
   ),
 
   root(
-    5, 6, USER_2,
+    5, 6, USER_012,
     "Mong tìm được chủ của bé."
   ),
 
   root(
-    6, 9, USER_2,
+    6, 9, USER_013,
     "Bé thỏ đáng yêu quá!"
   ),
 
   // Bình luận có trước khi bài bị Admin ẩn.
   root(
-    7, 4, USER_1,
+    7, 4, USER_014,
     "Mình sẽ lưu ý khi đi qua khu vực này."
   ),
 
   root(
-    8, 12, USER_1,
+    8, 12, USER_015,
     "Bé mèo còn tìm người nhận nuôi không?"
   ),
 
   reply(
-    9, 1, 1, USER_1, USER_2,
+    9, 1, 1, USER_1, USER_012,
     "Cảm ơn bạn. Mình sẽ liên hệ thêm nhé."
   ),
 
   reply(
-    10, 1, 1, USER_1, USER_2,
+    10, 1, 1, USER_1, USER_012,
     "Bạn có thể gửi thêm thông tin qua chat không?"
   ),
 
   reply(
-    11, 5, 4, USER_2, USER_1,
+    11, 5, 4, USER_2, USER_015,
     "Mình chưa thấy bé đeo vòng cổ."
   ),
 
   reply(
-    12, 9, 6, USER_1, USER_2,
+    12, 9, 6, USER_009, USER_013,
     "Cảm ơn bạn đã quan tâm đến bé."
   ),
 ];

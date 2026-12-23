@@ -8,19 +8,21 @@ import Post from "../models/Post.js";
 import { User } from "../models/user.model.js";
 
 import {
-  USER_1,
-  USER_2,
+  USER_012,
+  USER_013,
+  USER_014,
+  USER_015,
   assertContentSeedTarget,
   seedObjectId,
 } from "./content-fixtures.js";
 
 const rows = [
-  [USER_1, 2],
-  [USER_1, 5],
-  [USER_1, 12],
-  [USER_2, 1],
-  [USER_2, 6],
-  [USER_2, 9],
+  [USER_012, 2],
+  [USER_012, 5],
+  [USER_013, 12],
+  [USER_014, 1],
+  [USER_014, 6],
+  [USER_015, 9],
 ];
 
 export const savedPostSeedFixtures = rows.map(

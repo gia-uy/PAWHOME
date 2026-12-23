@@ -15,6 +15,17 @@ const ALLOWED_DATABASES = new Set([
 export const USER_1 = "690000000000000000000002";
 export const USER_2 = "690000000000000000000003";
 
+export const USER_006 = "690000000000000000000006";
+export const USER_007 = "690000000000000000000007";
+export const USER_008 = "690000000000000000000008";
+export const USER_009 = "690000000000000000000009";
+export const USER_010 = "690000000000000000000010";
+export const USER_011 = "690000000000000000000011";
+export const USER_012 = "690000000000000000000012";
+export const USER_013 = "690000000000000000000013";
+export const USER_014 = "690000000000000000000014";
+export const USER_015 = "690000000000000000000015";
+
 export function assertContentSeedTarget() {
   if (process.env.NODE_ENV === "production") {
     throw new Error("Không chạy seed trong production.");
@@ -89,7 +100,7 @@ const rows = [
     species: "dog",
     colors: ["brown", "white"],
     image: "dog_01.jpg",
-    authorId: USER_2,
+    authorId: USER_006,
     daysAgo: 5,
     characteristics:
       "Lông nâu trắng, dễ nhận biết qua màu lông.",
@@ -114,7 +125,7 @@ const rows = [
     species: "dog",
     colors: ["black"],
     image: "dog_03.jpg",
-    authorId: USER_2,
+    authorId: USER_006,
     daysAgo: 4,
     characteristics: "Bộ lông đen, dễ nhận diện.",
     description:
@@ -139,7 +150,7 @@ const rows = [
     species: "dog",
     colors: ["brown", "white"],
     image: "dog_02.jpg",
-    authorId: USER_1,
+    authorId: USER_007,
     daysAgo: 2,
     characteristics: "Lông nâu trắng.",
     description:
@@ -173,7 +184,7 @@ const rows = [
     species: "bird",
     colors: ["yellow"],
     image: "bird_01.jpg",
-    authorId: USER_1,
+    authorId: USER_008,
     daysAgo: 1,
     characteristics: "Bộ lông màu vàng.",
     description:
@@ -185,7 +196,7 @@ const rows = [
     species: "rabbit",
     colors: ["white"],
     image: "rabbit_01.jpg",
-    authorId: USER_1,
+    authorId: USER_009,
     description:
       "Bé thỏ cần một gia đình mới có thời gian chăm sóc và dành không gian sinh hoạt phù hợp cho bé.",
     healthCondition: "Ăn uống bình thường.",
@@ -204,7 +215,7 @@ const rows = [
       "dog_05_2.jpg",
     ],
 
-    authorId: USER_2,
+    authorId: USER_007,
     description:
       "Bé chó nhỏ có bộ lông trắng mềm mại, đang tìm một gia đình có thể chăm sóc lâu dài.",
     healthCondition: "Tình trạng sức khỏe ổn định.",
@@ -217,7 +228,7 @@ const rows = [
     species: "dog",
     colors: ["brown", "white"],
     image: "dog_04.jpg",
-    authorId: USER_1,
+    authorId: USER_010,
     description:
       "Bé Corgi đã tìm được mái nhà mới. Cảm ơn mọi người đã quan tâm và hỗ trợ.",
     healthCondition:
@@ -238,7 +249,7 @@ const rows = [
       "cat_04_3.jpg",
     ],
 
-    authorId: USER_2,
+    authorId: USER_011,
     description:
       "Bé mèo mướp trắng đang tìm một gia đình mới có thể nuôi dưỡng và chăm sóc lâu dài.",
     healthCondition:
