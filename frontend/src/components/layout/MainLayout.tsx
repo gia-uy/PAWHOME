@@ -12,7 +12,6 @@ import { useChatNotifications } from "@/hooks/useChatNotifications";
 
 interface MainLayoutProps {
   children: ReactNode;
-  /** UI adapter; actual useAuth() is supplied by Diệp when integrated. */
   auth?: LayoutAuthState;
   unreadCount?: number;
   savedCount?: number;
@@ -31,18 +30,43 @@ export default function MainLayout({
   onChangePasswordClick,
 }: MainLayoutProps) {
   const router = useRouter();
+
   const isLoading = auth?.isLoading ?? false;
-  const user = !isLoading && auth?.isAuthenticated ? auth.user : null;
+
+  const user =
+    !isLoading && auth?.isAuthenticated
+      ? auth.user
+      : null;
+
   const isAuthenticated = user !== null;
-  const { unreadCount: liveUnreadCount } = useChatNotifications();
-  const unreadCount = unreadCountProp ?? liveUnreadCount;
+
+  const { unreadCount: liveUnreadCount } =
+    useChatNotifications();
+
+  const unreadCount =
+    unreadCountProp ?? liveUnreadCount;
 
   const handleLogout = async () => {
     if (!auth) return;
+
     const result = await auth.logout();
-    if (!result.success) throw new Error(result.message);
+
+    if (!result.success) {
+      throw new Error(result.message);
+    }
+
     router.push("/");
   };
+
+  function openProfileSection(
+    section: "bao-cao" | "bao-mat",
+  ) {
+    if (window.location.pathname === "/profile") {
+      window.location.hash = section;
+    } else {
+      router.push(`/profile#${section}`);
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-background pb-[calc(68px+env(safe-area-inset-bottom))] md:pb-0">
@@ -53,11 +77,21 @@ export default function MainLayout({
           savedCount={savedCount}
           onSearchClick={onSearchClick}
           onLogout={handleLogout}
-          onReportsClick={onReportsClick ?? (() => router.push("/profile"))}
-          onChangePasswordClick={onChangePasswordClick ?? (() => router.push("/profile"))}
+          onReportsClick={
+            onReportsClick ??
+            (() => openProfileSection("bao-cao"))
+          }
+          onChangePasswordClick={
+            onChangePasswordClick ??
+            (() => openProfileSection("bao-mat"))
+          }
         />
       ) : (
-        <Header user={null} isLoading={isLoading} onSearchClick={onSearchClick} />
+        <Header
+          user={null}
+          isLoading={isLoading}
+          onSearchClick={onSearchClick}
+        />
       )}
 
       <main className="w-full flex-1">
@@ -69,7 +103,10 @@ export default function MainLayout({
         </CreatePostLinkProvider>
       </main>
 
-      <Footer isAuthenticated={isAuthenticated} isLoading={isLoading} />
+      <Footer
+        isAuthenticated={isAuthenticated}
+        isLoading={isLoading}
+      />
 
       <MobileNavigation
         isAuthenticated={isAuthenticated}

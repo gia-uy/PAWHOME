@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bookmark,
   ChevronDown,
@@ -84,6 +84,28 @@ export default function Header(props: HeaderProps) {
   const [desktopAccountOpen, setDesktopAccountOpen] = useState(false);
   const [desktopLogoutOpen, setDesktopLogoutOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const desktopAccountRef = useRef<HTMLDivElement>(null);
+
+useEffect(() => {
+  if (!desktopAccountOpen) return;
+
+  function handleOutside(event: Event) {
+    if (
+      event.target instanceof Node &&
+      !desktopAccountRef.current?.contains(event.target)
+    ) {
+      setDesktopAccountOpen(false);
+    }
+  }
+
+  document.addEventListener("pointerdown", handleOutside);
+  document.addEventListener("focusin", handleOutside);
+
+  return () => {
+    document.removeEventListener("pointerdown", handleOutside);
+    document.removeEventListener("focusin", handleOutside);
+  };
+}, [desktopAccountOpen]);
 
   const handleDesktopLogout = async () => {
     if (!props.user) return;
@@ -218,16 +240,14 @@ export default function Header(props: HeaderProps) {
               </Link>
 
               <div
+                ref={desktopAccountRef}
                 className="relative"
-                onBlur={(event) => {
-                  if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-                    setDesktopAccountOpen(false);
-                  }
-                }}
                 onKeyDown={(event) => {
-                  if (event.key === "Escape") setDesktopAccountOpen(false);
+                if (event.key === "Escape") {
+                    setDesktopAccountOpen(false);
+                }
                 }}
-              >
+                >
                 <button
                   type="button"
                   aria-label="Mở menu tài khoản"
@@ -245,16 +265,29 @@ export default function Header(props: HeaderProps) {
                     className="absolute right-0 top-full z-50 mt-2 flex w-56 flex-col gap-1 rounded-card border border-border bg-card p-2 shadow-lg"
                   >
                     {[
-                      { label: "Trang cá nhân", href: "/profile" },
+                      { label: "Trang cá nhân", href: "/profile#thong-tin" },
                       { label: "Bài đăng của tôi", href: "/my-posts" },
                       { label: "Bài viết đã lưu", href: "/saved" },
-                      { label: "Tin nhắn", href: "/messages" },
                       ...(user.role === "admin" ? [{ label: "Quản trị", href: "/admin/users" }] : []),
                     ].map((item) => (
                       <Link
                         key={item.href}
                         href={item.href}
-                        onClick={() => setDesktopAccountOpen(false)}
+                        onClick={(event) => {
+  setDesktopAccountOpen(false);
+
+  if (
+    item.href === "/profile#thong-tin" &&
+    pathname === "/profile" &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey
+  ) {
+    event.preventDefault();
+    window.location.hash = "thong-tin";
+  }
+}}
                         className="rounded-xl px-3 py-2 text-sm text-text hover:bg-primary-soft"
                       >
                         {item.label}
@@ -339,15 +372,15 @@ export default function Header(props: HeaderProps) {
 
         {/* Tablet / Mobile Menu */}
         <button
-          type="button"
-          onClick={() => setMenuOpen((previous) => !previous)}
-          aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
-          aria-expanded={menuOpen}
-          aria-controls="responsive-navigation"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full text-text transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {menuOpen ? <X size={22} /> : <Menu size={22} />}
-        </button>
+  type="button"
+  onClick={() => setMenuOpen((previous) => !previous)}
+  aria-label={menuOpen ? "Đóng menu" : "Mở menu"}
+  aria-expanded={menuOpen}
+  aria-controls="responsive-navigation"
+  className="flex size-10 shrink-0 items-center justify-center rounded-full text-text transition-colors hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary xl:hidden"
+>
+  {menuOpen ? <X size={22} /> : <Menu size={22} />}
+</button>
       </div>
 
       {/* Responsive Dropdown Navigation */}
