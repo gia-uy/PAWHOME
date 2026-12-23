@@ -42,7 +42,12 @@ export async function seedPosts() {
             const valid =
               String(existing.authorId) ===
                 fixture.authorId &&
-              existing.type === fixture.data.type;
+              existing.type === fixture.data.type &&
+              JSON.stringify(
+                existing.imageIds.map(String)
+              ) === JSON.stringify(
+                fixture.data.imageIds
+              );
 
             if (!valid) {
               throw new Error(
@@ -58,9 +63,10 @@ export async function seedPosts() {
             fixture.data
           ).save({ session });
 
-          // Gắn ảnh bằng Upload Service hiện có.
+          // Gắn toàn bộ ảnh của bài đăng
+          // bằng Upload Service hiện có.
           await uploadService.attachUploads({
-            imageIds: [fixture.uploadId],
+            imageIds: fixture.data.imageIds,
             userId: fixture.authorId,
             purpose: "post",
             session,

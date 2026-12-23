@@ -5,6 +5,7 @@
 
 import { readFile } from "node:fs/promises";
 
+import Post from "../models/Post.js";
 import Upload from "../models/Upload.js";
 import { User } from "../models/user.model.js";
 
@@ -16,6 +17,7 @@ import {
 import {
   assertContentSeedTarget,
   postSeedFixtures,
+  uploadSeedFixtures,
 } from "./content-fixtures.js";
 
 export async function seedUploads() {
@@ -23,10 +25,37 @@ export async function seedUploads() {
 
   let inserted = 0;
 
+  // Kiểm tra bài seed cũ trước khi tạo thêm ảnh.
+  // Không tự ghi đè hoặc xóa dữ liệu đã tồn tại.
+  for (const fixture of postSeedFixtures) {
+    const existing = await Post.findById(
+      fixture.postId
+    ).select("authorId type imageIds");
+
+    if (existing) {
+      const valid =
+        String(existing.authorId) ===
+          fixture.authorId &&
+        existing.type === fixture.data.type &&
+        JSON.stringify(
+          existing.imageIds.map(String)
+        ) === JSON.stringify(
+          fixture.data.imageIds
+        );
+
+      if (!valid) {
+        throw new Error(
+          "Bài seed cũ có dữ liệu hoặc danh sách ảnh khác. " +
+          "Hãy kiểm thử bộ seed mới trên DB integration sạch."
+        );
+      }
+    }
+  }
+
   // Xác nhận các tài khoản chủ ảnh đã được seed.
   const ownerIds = [
     ...new Set(
-      postSeedFixtures.map(
+      uploadSeedFixtures.map(
         fixture => fixture.authorId
       )
     ),
@@ -48,7 +77,8 @@ export async function seedUploads() {
     }
   }
 
-  for (const fixture of postSeedFixtures) {
+  // Upload toàn bộ ảnh, kể cả ảnh bổ sung.
+  for (const fixture of uploadSeedFixtures) {
     const existing = await Upload.findById(
       fixture.uploadId
     );
@@ -125,7 +155,7 @@ export async function seedUploads() {
   }
 
   return {
-    total: postSeedFixtures.length,
+    total: uploadSeedFixtures.length,
     inserted,
   };
 }

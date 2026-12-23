@@ -91,7 +91,8 @@ const rows = [
     image: "dog_01.jpg",
     authorId: USER_2,
     daysAgo: 5,
-    characteristics: "Lông nâu trắng, dễ nhận biết qua màu lông.",
+    characteristics:
+      "Lông nâu trắng, dễ nhận biết qua màu lông.",
     description:
       "Bé chó đi lạc khi được đưa ra ngoài. Nếu mọi người nhìn thấy bé, xin liên hệ qua PawHome để gia đình đến đón.",
   },
@@ -127,7 +128,8 @@ const rows = [
     image: "cat_02.jpg",
     authorId: USER_2,
     daysAgo: 1,
-    characteristics: "Lông vàng trắng, chưa thấy vòng cổ.",
+    characteristics:
+      "Lông vàng trắng, chưa thấy vòng cổ.",
     description:
       "Mình tìm thấy một bé mèo đi lang thang và đang tạm thời chăm sóc bé. Mong tìm được chủ nhân của bé.",
   },
@@ -145,13 +147,23 @@ const rows = [
   },
   {
     type: "found",
-    title: "Bé mèo xám đã về với chủ",
+    title: "Bé mèo vàng trắng đã về với chủ",
     species: "cat",
-    colors: ["gray", "white"],
-    image: "cat_05.jpg",
+    colors: ["yellow", "white"],
+    image: "cat_05_1.jpg",
+
+    // Bài đăng có đủ 5 ảnh để kiểm thử Gallery.
+    extraImages: [
+      "cat_05_2.jpg",
+      "cat_05_3.jpg",
+      "cat_05_4.jpg",
+      "cat_05_5.jpg",
+    ],
+
     authorId: USER_2,
     daysAgo: 3,
-    characteristics: "Lông xám vằn, ngực và chân màu trắng.",
+    characteristics:
+      "Lông vàng trắng, ngực và chân màu trắng.",
     description:
       "Chủ nhân đã liên hệ và đón bé về nhà. Cảm ơn cộng đồng PawHome đã giúp chia sẻ thông tin.",
   },
@@ -186,6 +198,12 @@ const rows = [
     species: "dog",
     colors: ["white"],
     image: "dog_05.jpg",
+
+    // Bài đăng có 2 ảnh.
+    extraImages: [
+      "dog_05_2.jpg",
+    ],
+
     authorId: USER_2,
     description:
       "Bé chó nhỏ có bộ lông trắng mềm mại, đang tìm một gia đình có thể chăm sóc lâu dài.",
@@ -202,7 +220,8 @@ const rows = [
     authorId: USER_1,
     description:
       "Bé Corgi đã tìm được mái nhà mới. Cảm ơn mọi người đã quan tâm và hỗ trợ.",
-    healthCondition: "Sinh hoạt và ăn uống bình thường.",
+    healthCondition:
+      "Sinh hoạt và ăn uống bình thường.",
     adoptionCondition:
       "Có điều kiện chăm sóc và cho bé vận động thường xuyên.",
   },
@@ -212,10 +231,18 @@ const rows = [
     species: "cat",
     colors: ["brown", "black", "white"],
     image: "cat_04.jpg",
+
+    // Bài đăng có 3 ảnh.
+    extraImages: [
+      "cat_04_2.jpg",
+      "cat_04_3.jpg",
+    ],
+
     authorId: USER_2,
     description:
       "Bé mèo mướp trắng đang tìm một gia đình mới có thể nuôi dưỡng và chăm sóc lâu dài.",
-    healthCondition: "Đang được chăm sóc ổn định.",
+    healthCondition:
+      "Đang được chăm sóc ổn định.",
     adoptionCondition:
       "Có môi trường sống an toàn và cam kết chăm sóc lâu dài.",
   },
@@ -229,6 +256,24 @@ export const postSeedFixtures = rows.map(
     const postId = seedObjectId("71", number);
     const uploadId = seedObjectId("72", number);
 
+    // Giữ nguyên ID ảnh đầu tiên đã bàn giao.
+    // Các ảnh bổ sung dùng ID riêng, ổn định.
+    const uploads = [
+      row.image,
+      ...(row.extraImages ?? []),
+    ].map((image, imageIndex) => ({
+      uploadId:
+        imageIndex === 0
+          ? uploadId
+          : seedObjectId(
+              "72",
+              100 + number * 10 + imageIndex
+            ),
+
+      image,
+      authorId: row.authorId,
+    }));
+
     const areaIndex =
       index % Math.min(areas.length, 2);
 
@@ -237,6 +282,7 @@ export const postSeedFixtures = rows.map(
       uploadId,
       image: row.image,
       authorId: row.authorId,
+      uploads,
 
       data: {
         _id: postId,
@@ -248,11 +294,11 @@ export const postSeedFixtures = rows.map(
         colors: row.colors,
 
         characteristics: adoption
-            ? null
-            : row.characteristics,
+          ? null
+          : row.characteristics,
 
-            description:
-        `${row.description} (Bài đăng minh họa PawHome.)`,
+        description:
+          `${row.description} (Bài đăng minh họa PawHome.)`,
 
         city: city.code,
         area: areas[areaIndex].code,
@@ -262,14 +308,16 @@ export const postSeedFixtures = rows.map(
           : eventDate(row.daysAgo),
 
         healthCondition: adoption
-            ? row.healthCondition
-            : null,
+          ? row.healthCondition
+          : null,
 
         adoptionCondition: adoption
-            ? row.adoptionCondition
-            : null,
+          ? row.adoptionCondition
+          : null,
 
-        imageIds: [uploadId],
+        imageIds: uploads.map(
+          item => item.uploadId
+        ),
 
         status: [3, 7, 11].includes(number)
           ? "completed"
@@ -281,3 +329,9 @@ export const postSeedFixtures = rows.map(
     };
   }
 );
+
+// Danh sách toàn bộ ảnh cần khởi tạo.
+export const uploadSeedFixtures =
+  postSeedFixtures.flatMap(
+    fixture => fixture.uploads
+  );
