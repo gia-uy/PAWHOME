@@ -25,6 +25,7 @@ export const USER_012 = "690000000000000000000012";
 export const USER_013 = "690000000000000000000013";
 export const USER_014 = "690000000000000000000014";
 export const USER_015 = "690000000000000000000015";
+export const seedUserId = (number) => `69${String(number).padStart(22, "0")}`;
 
 export function assertContentSeedTarget() {
   if (process.env.NODE_ENV === "production") {
