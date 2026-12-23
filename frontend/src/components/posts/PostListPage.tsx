@@ -348,11 +348,12 @@ const counts =
           onReset={reset}
           onChangeQuery={changeQuery}
           onRetry={
-            useServerInitial
-              ? () => router.refresh()
-              : initialResult !== undefined
-                ? undefined
-                : () => setRetry((number) => number + 1)
+            result?.success === false &&
+            result.code === "VALIDATION_ERROR"
+              ? undefined
+              : useServerInitial
+                ? () => router.refresh()
+              : () => setRetry((number) => number + 1)
           }
         />
       </>
@@ -401,13 +402,11 @@ const counts =
           <ErrorMessage message={result.errors?.map((error) => error.message).join(" ") || result.message}
             onRetry={
               result.code === "VALIDATION_ERROR"
-                ? undefined
-                  : useServerInitial
+              ? undefined
+              : useServerInitial
                 ? () => router.refresh()
-                  : initialResult !== undefined
-                ? undefined
-                  : () => setRetry((number) => number + 1)
-                      } />
+                : () => setRetry((number) => number + 1)
+              } />
           {result.code === "VALIDATION_ERROR" && <Button variant="outline" onClick={reset}>Đặt lại bộ lọc</Button>}
         </div>
       ) : (
