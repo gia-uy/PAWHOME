@@ -10,6 +10,7 @@ import { getMockPosts, getMockPostCounts, parsePostListQuery, toPostSearchParams
 import type { ApiResponse, Paged, PostDto, PostListQuery, PostType } from "@/types/post";
 import { PostCard } from "./PostCard";
 import CategoryPostList from "./CategoryPostList";
+import { getApi } from "@/lib/apiClient";
 
 interface PostListPageProps {
   type?: PostType;
@@ -163,14 +164,13 @@ useEffect(() => {
   const request: Promise<ApiResponse<Paged<PostDto>>> =
     !parsed.success
       ? Promise.resolve(parsed)
-      : initialResult !== undefined
-        ? Promise.resolve({
-            success: false,
-            data: null,
-            code: "INTERNAL_ERROR",
-            message: "API bộ lọc thật đang chờ tích hợp.",
-          })
-        : getMockPosts(parsed.data);
+      : initialResult !== undefined ||
+    process.env.NODE_ENV === "production"
+  ? getApi<Paged<PostDto>>(
+      `/posts?${toPostSearchParams(parsed.data).toString()}`,
+      true
+    )
+  : getMockPosts(parsed.data);
 
   request
     .then((result) => {
@@ -203,12 +203,112 @@ const result = useServerInitial
     ? response.result
     : null;
 
+const hasCountFilters =
+  Boolean(
+    query.keyword ||
+    query.species ||
+    query.city ||
+    query.area
+  ) || query.status !== "active";
+
+const useInitialCounts =
+  !hasCountFilters && initialCounts !== undefined;
+
+const countQueryKey =
+  variant === "home" &&
+  !type &&
+  parsed.success &&
+  initialResult !== undefined &&
+  !useInitialCounts
+    ? toPostSearchParams({
+        ...parsed.data,
+        type: undefined,
+        page: 1,
+        limit: 1,
+        sort: "newest",
+      }).toString()
+    : null;
+
+const [countResponse, setCountResponse] = useState<{
+  key: string;
+  counts: Record<"all" | PostType, number>;
+} | null>(null);
+
+useEffect(() => {
+  if (countQueryKey === null) return;
+
+  let current = true;
+
+  async function loadCounts() {
+    const types = [
+      "all",
+      "lost",
+      "found",
+      "adoption",
+    ] as const;
+
+    try {
+      const results = await Promise.all(
+        types.map(async (postType) => {
+          const params = new URLSearchParams(
+            countQueryKey!
+          );
+
+          if (postType !== "all") {
+            params.set("type", postType);
+          }
+
+          return getApi<Paged<PostDto>>(
+            `/posts?${params.toString()}`
+          );
+        })
+      );
+
+      const [all, lost, found, adoption] = results;
+
+      if (
+        current &&
+        all.success &&
+        lost.success &&
+        found.success &&
+        adoption.success
+      ) {
+        setCountResponse({
+          key: countQueryKey!,
+          counts: {
+            all: all.data.total,
+            lost: lost.data.total,
+            found: found.data.total,
+            adoption: adoption.data.total,
+          },
+        });
+      } else if (current) {
+        setCountResponse(null);
+      }
+    } catch {
+      if (current) {
+        setCountResponse(null);
+      }
+    }
+  }
+
+  void loadCounts();
+
+  return () => {
+    current = false;
+  };
+}, [countQueryKey, retry]);
+
 const counts =
-  initialResult === undefined
-    ? getMockPostCounts(query)
-    : isDefaultQuery
-      ? initialCounts
-      : undefined;
+  !parsed.success
+    ? undefined
+    : initialResult === undefined
+      ? getMockPostCounts(query)
+      : useInitialCounts
+        ? initialCounts
+        : countResponse?.key === countQueryKey
+          ? countResponse.counts
+          : undefined;
   const home = variant === "home";
   const heading = type ? postTypeLabels[type] : "Bài đăng mới nhất";
 
@@ -281,7 +381,7 @@ const counts =
                   className={`inline-flex items-center gap-2 rounded-full px-4 py-2.5 font-sans text-sm transition-colors ${active ? "bg-text font-semibold text-white" : "border border-border bg-white font-medium text-text hover:bg-primary-soft"}`}>
                   {tab.label}
                   <span className={`rounded-full px-2 py-0.5 font-sans text-[11px] font-bold ${active ? "bg-primary-dark text-white" : "bg-background text-text-muted"}`}>
-                    {counts?.[tab.id] ?? ""}
+                    {counts?.[tab.id] ?? "—"}
                   </span>
                 </button>
               );

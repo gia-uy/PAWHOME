@@ -1,28 +1,32 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronRight } from "lucide-react";
+import type { HomeStatistics } from "@/services/postServerService";
 
 import QuickSearch from "./QuickSearch";
 
-const statistics = [
-  {
-    value: "1.240",
-    label: "bài đăng",
-    color: "text-primary",
-  },
-  {
-    value: "386",
-    label: "bé đã về nhà",
-    color: "text-primary",
-  },
-  {
-    value: "212",
-    label: "bé được nhận nuôi",
-    color: "text-success",
-  },
-];
-
-export default function HeroSection() {
+export default function HeroSection({
+  stats,
+}: {
+  stats: HomeStatistics;
+}) {
+  const statistics = [
+    {
+      value: stats.totalPosts?.toLocaleString("vi-VN") ?? "—",
+      label: "bài đăng",
+      color: "text-primary",
+    },
+    {
+      value: stats.reunited?.toLocaleString("vi-VN") ?? "—",
+      label: "bé đã về nhà",
+      color: "text-primary",
+    },
+    {
+      value: stats.adopted?.toLocaleString("vi-VN") ?? "—",
+      label: "bé được nhận nuôi",
+      color: "text-success",
+    },
+  ];
   return (
     <section className="relative isolate">
       {/* Background */}

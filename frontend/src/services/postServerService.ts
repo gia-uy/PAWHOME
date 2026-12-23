@@ -5,6 +5,7 @@ import type {
   Paged,
   PostDto,
   PostType,
+  PostListQuery,
   PostMatchesResult,
 } from "@/types/post";
 
@@ -83,14 +84,14 @@ async function fetchPublic<T>(
 
 // ISR: Danh sách bài đăng công khai
 export async function getServerPosts(
-  type?: PostType
+  type?: PostType,
+  options: Pick<PostListQuery, "status" | "limit"> = {}
 ): Promise<ApiResponse<Paged<PostDto>>> {
-
   const params = new URLSearchParams({
-    status: "active",
+    status: options.status ?? "active",
     sort: "newest",
     page: "1",
-    limit: "12",
+    limit: String(options.limit ?? 12),
   });
 
   if (type) {
@@ -107,7 +108,64 @@ export async function getServerPosts(
     }
   );
 }
+export interface HomeStatistics {
+  totalPosts: number | null;
+  reunited: number | null;
+  adopted: number | null;
+  foundActive: number | null;
+  lostActive: number | null;
+  adoptionActive: number | null;
+}
 
+export async function getHomeStatistics(): Promise<HomeStatistics> {
+  const [
+    total,
+    lostDone,
+    foundDone,
+    adoptionDone,
+    foundActive,
+    lostActive,
+    adoptionActive,
+  ] = await Promise.all([
+    getServerPosts(undefined, {
+      status: "all",
+      limit: 1,
+    }),
+    getServerPosts("lost", {
+      status: "completed",
+      limit: 1,
+    }),
+    getServerPosts("found", {
+      status: "completed",
+      limit: 1,
+    }),
+    getServerPosts("adoption", {
+      status: "completed",
+      limit: 1,
+    }),
+    getServerPosts("found"),
+    getServerPosts("lost"),
+    getServerPosts("adoption"),
+  ]);
+
+  const count = (result: ApiResponse<Paged<PostDto>>) =>
+    result.success ? result.data.total : null;
+
+  const lost = count(lostDone);
+  const found = count(foundDone);
+
+  return {
+    totalPosts: count(total),
+    reunited:
+      lost !== null && found !== null
+        ? lost + found
+        : null,
+    adopted: count(adoptionDone),
+    foundActive: count(foundActive),
+    lostActive: count(lostActive),
+    adoptionActive: count(adoptionActive),
+  };
+}
 // SSR: Chi tiết bài đăng công khai
 export async function getServerPostById(
   id: string
