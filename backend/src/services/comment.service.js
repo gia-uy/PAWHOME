@@ -9,6 +9,7 @@ import mongoose from "mongoose";
 import Comment from "../models/Comment.js";
 import Post from "../models/Post.js";
 import { revalidatePosts } from "./post-revalidation.service.js";
+import { User } from "../models/user.model.js";
 
 import {
   validateCommentPostId,
@@ -223,6 +224,7 @@ export function createPublicCommentService({
 export function createCommentMutationService({
   CommentModel = Comment,
   PostModel = Post,
+  UserModel = User,
   AppError,
   revalidate = revalidatePosts,
   runTransaction = (work) =>
@@ -528,82 +530,155 @@ export function createCommentMutationService({
     });
   }
 
-  // DELETE /api/comments/:id
-  async function deleteComment(authorId, commentId) {
-    ensureConnected();
+// Shared Hard Delete: dùng chung cho Owner và Admin.
+async function hardDeleteComment(comment, ownerId, session) {
+  // Xóa root/reply được chọn trước.
+  // Reply creation đã có cơ chế cập nhật version root
+  // để tránh tạo reply mồ côi khi xóa đồng thời.
+  const removed = await CommentModel.deleteOne({
+    _id: comment._id,
+    postId: comment.postId,
+    authorId: ownerId,
+    parentId: comment.parentId ?? null,
+  })
+    .session(session)
+    .exec();
 
-    const ownerId = requireAuthorId(authorId);
-
-    const validatedId = requireValid(
-      validateCommentId(commentId),
+  if (removed.deletedCount !== 1) {
+    throw new AppError(
+      404,
+      "NOT_FOUND",
+      "Không tìm thấy bình luận."
     );
+  }
 
-    const id = new mongoose.Types.ObjectId(
-      validatedId.commentId,
-    );
+  let deletedCount = removed.deletedCount;
 
-    const data = await runTransaction(async (session) => {
-      const comment = await requireOwnedComment(
-        id,
-        ownerId,
-        session,
-      );
+  // Xóa toàn bộ replies nếu bình luận được chọn là root.
+  if (comment.parentId == null) {
+    const replies = await CommentModel.deleteMany({
+      postId: comment.postId,
+      parentId: comment._id,
+    })
+      .session(session)
+      .exec();
 
-      // Delete the selected record first. Reply creation writes the root
-      // version key inside its transaction, so concurrent root removal
-      // conflicts with that write rather than leaving an orphan reply.
-      const removed = await CommentModel.deleteOne({
-        _id: comment._id,
-        postId: comment.postId,
-        authorId: ownerId,
-        parentId: comment.parentId ?? null,
-      })
-        .session(session)
-        .exec();
+    if (
+      !Number.isSafeInteger(replies.deletedCount) ||
+      replies.deletedCount < 0
+    ) {
+      throw new Error("Cannot confirm deleted reply count");
+    }
 
-      if (removed.deletedCount !== 1) {
-        throw new AppError(
-          404,
-          "NOT_FOUND",
-          "Không tìm thấy bình luận.",
-        );
-      }
-
-      let deletedCount = removed.deletedCount;
-
-      // For a root, remove every reply in the same thread and post.
-      // There is no author filter here: cascading is the contract exception.
-      if (comment.parentId == null) {
-        const replies = await CommentModel.deleteMany({
-          postId: comment.postId,
-          parentId: comment._id,
-        })
-          .session(session)
-          .exec();
-
-        if (!Number.isSafeInteger(replies.deletedCount) || replies.deletedCount < 0) {
-          throw new Error("Cannot confirm deleted reply count");
-        }
-
-        deletedCount += replies.deletedCount;
-      }
-
-      return {
-        commentId: String(comment._id),
-        deleted: true,
-        deletedCount,
-      };
-    });
-
-    // Comment deletion changes the public Post commentCount.
-    await revalidateAfterCommit();
-
-    return data;
+    deletedCount += replies.deletedCount;
   }
 
   return {
-    createComment,
-    updateComment,
-    deleteComment,
+    commentId: String(comment._id),
+    deleted: true,
+    deletedCount,
   };
+}
+
+// DELETE /api/comments/:id
+async function deleteComment(authorId, commentId) {
+  ensureConnected();
+
+  const ownerId = requireAuthorId(authorId);
+
+  const validatedId = requireValid(
+    validateCommentId(commentId)
+  );
+
+  const id = new mongoose.Types.ObjectId(
+    validatedId.commentId
+  );
+
+  const data = await runTransaction(async (session) => {
+    const comment = await requireOwnedComment(
+      id,
+      ownerId,
+      session
+    );
+
+    return hardDeleteComment(
+      comment,
+      ownerId,
+      session
+    );
+  });
+
+  await revalidateAfterCommit();
+
+  return data;
+}
+
+// DELETE /api/admin/comments/:id
+async function deleteCommentByAdmin(actorId, commentId) {
+  ensureConnected();
+
+  const adminId = requireAuthorId(actorId);
+
+  const validatedId = requireValid(
+    validateCommentId(commentId)
+  );
+
+  const id = new mongoose.Types.ObjectId(
+    validatedId.commentId
+  );
+
+  const data = await runTransaction(async (session) => {
+    const admin = await UserModel.findOne({
+      _id: adminId,
+      role: "admin",
+      isLocked: false,
+      isEmailVerified: true,
+      deletedAt: null,
+    })
+      .select("_id")
+      .session(session)
+      .exec();
+
+    if (!admin) {
+      throw new AppError(
+        403,
+        "FORBIDDEN",
+        "Bạn không có quyền quản trị."
+      );
+    }
+
+    const comment = await CommentModel.findOne({
+      _id: id,
+    })
+      .session(session)
+      .exec();
+
+    if (!comment) {
+      throw new AppError(
+        404,
+        "NOT_FOUND",
+        "Không tìm thấy bình luận."
+      );
+    }
+
+    // Admin đã được kiểm quyền, nên có thể xóa
+    // bình luận của người dùng khác.
+    return hardDeleteComment(
+      comment,
+      comment.authorId,
+      session
+    );
+  });
+
+  await revalidateAfterCommit();
+
+  return data;
+}
+
+  return {
+  createComment,
+  updateComment,
+  deleteComment,
+  deleteCommentByAdmin,
+};
 }

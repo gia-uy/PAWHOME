@@ -260,3 +260,59 @@ export function validateUpdateComment(input) {
 
   return result({ content }, errors);
 }
+// TV1-12: GET /api/admin/comments
+export function validateAdminCommentListQuery(input = {}) {
+  const invalid = validateObject(input, "query");
+
+  if (invalid) {
+    return invalid;
+  }
+
+  const errors = [];
+
+  rejectUnknown(
+    input,
+    ["keyword", "postId", "authorId", "page", "limit"],
+    errors
+  );
+
+  const pagination = validateCommentListQuery({
+    page: input.page,
+    limit: input.limit,
+  });
+
+  if (!pagination.valid) {
+    errors.push(...pagination.errors);
+  }
+
+  const data = {};
+
+  if (Object.hasOwn(input, "keyword")) {
+    if (
+      typeof input.keyword !== "string" ||
+      input.keyword.trim().length > 100
+    ) {
+      errors.push({
+        field: "keyword",
+        message: "Từ khóa tối đa 100 ký tự.",
+      });
+    } else {
+      data.keyword = input.keyword.trim();
+    }
+  }
+
+  for (const field of ["postId", "authorId"]) {
+    if (Object.hasOwn(input, field)) {
+      data[field] = readObjectId(
+        input[field],
+        field,
+        errors
+      );
+    }
+  }
+
+  return result({
+    ...pagination.data,
+    ...data,
+  }, errors);
+}

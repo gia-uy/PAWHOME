@@ -357,3 +357,88 @@ export function validateUpdatePostStatus(body) {
 
   return result({ status }, errors);
 }
+// TV1-12: GET /api/admin/posts
+export function validateAdminPostListQuery(query = {}) {
+  if (!isObject(query)) {
+    return result(null, [{
+      field: "query",
+      message: "Query không hợp lệ.",
+    }]);
+  }
+
+  const errors = [];
+
+  rejectUnknown(
+    query,
+    ["keyword", "type", "status", "visibility", "page", "limit"],
+    errors
+  );
+
+  if (errors.length > 0) {
+    return result(null, errors);
+  }
+
+  const visibility = has(query, "visibility")
+    ? readEnum(
+        query,
+        "visibility",
+        ["all", "visible", "hidden"],
+        errors
+      )
+    : "all";
+
+  // Tái sử dụng validator Posts hiện có.
+  const postQuery = { ...query };
+  delete postQuery.visibility;
+
+  const validation = validatePostListQuery({
+    ...postQuery,
+    status: has(query, "status") ? query.status : "all",
+  });
+
+  if (!validation.valid) {
+    errors.push(...validation.errors);
+  }
+
+  if (errors.length > 0) {
+    return result(null, errors);
+  }
+
+  const data = validation.data;
+
+  if (!Number.isSafeInteger((data.page - 1) * data.limit)) {
+    return result(null, [{
+      field: "page",
+      message: "Số trang không hợp lệ.",
+    }]);
+  }
+
+  return result({
+    ...data,
+    visibility,
+  }, []);
+}
+
+// TV1-12: PATCH /api/admin/posts/:id/visibility
+export function validateAdminPostVisibility(body) {
+  if (!isObject(body)) {
+    return result(null, [{
+      field: "body",
+      message: "Body phải là JSON object.",
+    }]);
+  }
+
+  const errors = [];
+  rejectUnknown(body, ["isHidden"], errors);
+
+  if (typeof body.isHidden !== "boolean") {
+    errors.push({
+      field: "isHidden",
+      message: "isHidden phải là boolean.",
+    });
+  }
+
+  return result({
+    isHidden: body.isHidden,
+  }, errors);
+}
