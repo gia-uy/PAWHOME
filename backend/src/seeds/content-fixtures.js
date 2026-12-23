@@ -79,6 +79,9 @@ const rows = [
     image: "cat_01.jpg",
     authorId: USER_1,
     daysAgo: 3,
+    characteristics: "Lông vàng trắng, thân hình nhỏ.",
+    description:
+      "Bé Mướp đi lạc khi ra ngoài. Gia đình đang tìm kiếm và rất mong nhận được thông tin từ mọi người.",
   },
   {
     type: "lost",
@@ -88,6 +91,9 @@ const rows = [
     image: "dog_01.jpg",
     authorId: USER_2,
     daysAgo: 5,
+    characteristics: "Lông nâu trắng, dễ nhận biết qua màu lông.",
+    description:
+      "Bé chó đi lạc khi được đưa ra ngoài. Nếu mọi người nhìn thấy bé, xin liên hệ qua PawHome để gia đình đến đón.",
   },
   {
     type: "lost",
@@ -97,6 +103,9 @@ const rows = [
     image: "cat_03.jpg",
     authorId: USER_1,
     daysAgo: 7,
+    characteristics: "Lông xám trắng.",
+    description:
+      "Bé Bông đã được tìm thấy và trở về nhà an toàn. Cảm ơn mọi người đã hỗ trợ tìm kiếm.",
   },
   {
     type: "lost",
@@ -106,6 +115,9 @@ const rows = [
     image: "dog_03.jpg",
     authorId: USER_2,
     daysAgo: 4,
+    characteristics: "Bộ lông đen, dễ nhận diện.",
+    description:
+      "Gia đình đang tìm một bé chó lông đen đi lạc trong khu vực. Mong mọi người hỗ trợ cung cấp thông tin.",
   },
   {
     type: "found",
@@ -115,6 +127,9 @@ const rows = [
     image: "cat_02.jpg",
     authorId: USER_2,
     daysAgo: 1,
+    characteristics: "Lông vàng trắng, chưa thấy vòng cổ.",
+    description:
+      "Mình tìm thấy một bé mèo đi lang thang và đang tạm thời chăm sóc bé. Mong tìm được chủ nhân của bé.",
   },
   {
     type: "found",
@@ -124,15 +139,21 @@ const rows = [
     image: "dog_02.jpg",
     authorId: USER_1,
     daysAgo: 2,
+    characteristics: "Lông nâu trắng.",
+    description:
+      "Mình gặp bé chó khi đi qua khu vực này. Hiện tại bé đang được chăm sóc tạm thời trong lúc chờ tìm chủ.",
   },
   {
     type: "found",
     title: "Bé mèo xám đã về với chủ",
     species: "cat",
     colors: ["gray", "white"],
-    image: "cat_03.jpg",
+    image: "cat_05.jpg",
     authorId: USER_2,
     daysAgo: 3,
+    characteristics: "Lông xám vằn, ngực và chân màu trắng.",
+    description:
+      "Chủ nhân đã liên hệ và đón bé về nhà. Cảm ơn cộng đồng PawHome đã giúp chia sẻ thông tin.",
   },
   {
     type: "found",
@@ -142,6 +163,9 @@ const rows = [
     image: "bird_01.jpg",
     authorId: USER_1,
     daysAgo: 1,
+    characteristics: "Bộ lông màu vàng.",
+    description:
+      "Mình phát hiện một bé chim đi lạc và đang giữ bé ở nơi an toàn. Mong người nuôi liên hệ để nhận lại.",
   },
   {
     type: "adoption",
@@ -150,30 +174,50 @@ const rows = [
     colors: ["white"],
     image: "rabbit_01.jpg",
     authorId: USER_1,
+    description:
+      "Bé thỏ cần một gia đình mới có thời gian chăm sóc và dành không gian sinh hoạt phù hợp cho bé.",
+    healthCondition: "Ăn uống bình thường.",
+    adoptionCondition:
+      "Có không gian nuôi thỏ sạch sẽ và chế độ ăn phù hợp.",
   },
   {
     type: "adoption",
-    title: "Bé mèo cần người nhận nuôi",
-    species: "cat",
-    colors: ["yellow", "white"],
-    image: "cat_01.jpg",
+    title: "Tìm người nhận nuôi bé chó trắng",
+    species: "dog",
+    colors: ["white"],
+    image: "dog_05.jpg",
     authorId: USER_2,
+    description:
+      "Bé chó nhỏ có bộ lông trắng mềm mại, đang tìm một gia đình có thể chăm sóc lâu dài.",
+    healthCondition: "Tình trạng sức khỏe ổn định.",
+    adoptionCondition:
+      "Có thời gian chăm sóc, vệ sinh và chải lông cho bé.",
   },
   {
     type: "adoption",
     title: "Bé chó đã được nhận nuôi",
     species: "dog",
-    colors: ["brown"],
-    image: "dog_02.jpg",
+    colors: ["brown", "white"],
+    image: "dog_04.jpg",
     authorId: USER_1,
+    description:
+      "Bé Corgi đã tìm được mái nhà mới. Cảm ơn mọi người đã quan tâm và hỗ trợ.",
+    healthCondition: "Sinh hoạt và ăn uống bình thường.",
+    adoptionCondition:
+      "Có điều kiện chăm sóc và cho bé vận động thường xuyên.",
   },
   {
     type: "adoption",
     title: "Tìm gia đình yêu thương cho bé mèo",
     species: "cat",
-    colors: ["gray", "white"],
-    image: "cat_03.jpg",
+    colors: ["brown", "black", "white"],
+    image: "cat_04.jpg",
     authorId: USER_2,
+    description:
+      "Bé mèo mướp trắng đang tìm một gia đình mới có thể nuôi dưỡng và chăm sóc lâu dài.",
+    healthCondition: "Đang được chăm sóc ổn định.",
+    adoptionCondition:
+      "Có môi trường sống an toàn và cam kết chăm sóc lâu dài.",
   },
 ];
 
@@ -204,11 +248,11 @@ export const postSeedFixtures = rows.map(
         colors: row.colors,
 
         characteristics: adoption
-          ? null
-          : "Có màu lông như ảnh minh họa.",
+            ? null
+            : row.characteristics,
 
-        description:
-          `${row.title}. Dữ liệu mẫu phục vụ kiểm thử PawHome.`,
+            description:
+        `${row.description} (Bài đăng minh họa PawHome.)`,
 
         city: city.code,
         area: areas[areaIndex].code,
@@ -218,12 +262,12 @@ export const postSeedFixtures = rows.map(
           : eventDate(row.daysAgo),
 
         healthCondition: adoption
-          ? "Sức khỏe ổn định."
-          : null,
+            ? row.healthCondition
+            : null,
 
         adoptionCondition: adoption
-          ? "Có điều kiện chăm sóc thú cưng phù hợp."
-          : null,
+            ? row.adoptionCondition
+            : null,
 
         imageIds: [uploadId],
 
