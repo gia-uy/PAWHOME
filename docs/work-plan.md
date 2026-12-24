@@ -19,7 +19,7 @@ Mỗi nhiệm vụ có ghi nguồn phụ thuộc, phương án Mock, yêu cầu 
 | 1        | Init repo, FE/BE skeleton, Design System, Mock/Types           | Chuẩn bị dịch vụ, Mock Auth/User/Chat/Report, Types |
 | 2        | Main Layout, Header/Footer, UI, Post Model                     | MongoDB, User Model, Middleware, Backend Core       |
 | 3        | Trang chủ/danh mục, /about, list/detail Posts API, SSR/ISR/SSG | Register/login/verify Email, AuthContext, Axios     |
-| 4        | CRUD Posts, Upload API/Cloudinary, Revalidation                | Forgot/reset password, Profile, Brevo               |
+| 4        | CRUD Posts, Upload API/Cloudinary, Revalidation                | Forgot/reset password, Profile, Gmail API               |
 | 5        | Comments, reply, hoàn thiện PetForm                            | Conversations/Messages REST, ReportButton           |
 | 6        | SavedPosts, tích hợp Contact và Report                         | Chat UI, Socket.IO, read state                      |
 | 7        | Matching, status, Badge Header                                 | Chat ảnh, unread, Reports API, Server Action        |
@@ -198,7 +198,7 @@ Ngày 1 cả hai thống nhất interface v1.4 và fixture; ngày 2 Uy bàn giao
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Thực hiện / file      | Nhận repo; app.js/server.js, config DB Atlas, response helper/error middleware, router mounting, validators, User Model; API types/mocks, seeds/index.js; .env.example. |
 | Cung cấp              | User Model, requireAuth/requireAdmin (ngày 2), response/error helper, cấu trúc req.user; hỗ trợ mount Router Uy.                                                        |
-| Cần lấy / Mock        | Project skeleton Uy ngày 1; có thể chuẩn bị tài khoản Render/Atlas/Brevo, interface/mocks trước khi clone. Không tạo repo/nền khác.                                     |
+| Cần lấy / Mock        | Project skeleton Uy ngày 1; có thể chuẩn bị Render/Atlas, tài khoản gửi dùng Gmail API và interface/mocks trước khi clone. Không tạo repo/nền khác.                  |
 | Yêu cầu Mock          | User DTO đúng role, verified/locked, String ID; envelope và lỗi field; fixture DB riêng. Không mock kết nối để tuyên bố BE đã hoạt động.                                |
 | Tích hợp / đạt        | Ngày 2 BE khởi động/DB dev thật, middleware có test; Uy dùng chung, Router của từng người tích hợp qua PR.                                                              |
 | Interface / Mock v1.4 | Middleware requireAuth/requireAdmin req.user={id,role}; success/AppError theo 03 mục 13. Mock chỉ unit test; Uy import ngày 2.                                          |
@@ -207,7 +207,7 @@ Ngày 1 cả hai thống nhất interface v1.4 và fixture; ngày 2 Uy bàn giao
 
 | **Mục**               | **Nội dung**                                                                                                                                                                                                                   |
 |-----------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Thực hiện / file      | /login, /register, /verify-email; Auth routes/controller/service, refresh/verification token models, middleware, AuthProvider/Context/Guard/AdminGuard, Axios client/interceptor, Proxy; register RHF/Zod; emailService Brevo. |
+| Thực hiện / file      | /login, /register, /verify-email; Auth routes/controller/service, refresh/verification token models, middleware, AuthProvider/Context/Guard/AdminGuard, Axios client/interceptor, Proxy; register RHF/Zod; email.service.js dùng Gmail API. |
 | Cung cấp              | Mock Auth ngày 1; requireAuth/Admin ngày 2; AuthContext, Axios, guards ngày 3. Công bố user shape, req.user, methods/props và error contract.                                                                                  |
 | Cần lấy / Mock        | Uy Design System/UI/LoginRequiredModal/Main Layout ngày 2. Nếu chưa có, component tạm theo token và Props; không tự làm bộ UI thứ hai.                                                                                         |
 | Yêu cầu Mock          | UI props đúng chữ ký khi Uy công bố; trạng thái disabled/loading/error, modal đúng hành vi. Mock auth guest/user/admin/loading và 401/403; chỉ dev/test.                                                                       |
@@ -218,11 +218,11 @@ Ngày 1 cả hai thống nhất interface v1.4 và fixture; ngày 2 Uy bàn giao
 
 | **Mục**               | **Nội dung**                                                                                                                                                                        |
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Thực hiện / file      | /forgot-password, /reset-password, PasswordResetToken, Auth Service/Brevo; PATCH /api/users/me/password trong profile.                                                              |
+| Thực hiện / file      | /forgot-password, /reset-password, PasswordResetToken, Auth Service và email.service.js dùng Gmail API; PATCH /api/users/me/password trong profile.           |
 | Cung cấp              | API reset/đổi mật khẩu, xử lý phiên/thu hồi và error codes.                                                                                                                         |
 | Cần lấy / Mock        | Uy UI/Toast/Input; email provider thực tế nếu chưa xác minh sender có thể stub emailService ở test.                                                                                 |
 | Yêu cầu Mock          | Token hết hạn/đã dùng/sai, email không tồn tại vẫn response trung tính, 60s resend, gửi thành công/lỗi, đúng cookie/access logic; không sử dụng link giả để nghiệm thu.             |
-| Tích hợp / đạt        | Ngày 4 gửi Brevo thật, token 15 phút một lần, đổi mật khẩu hợp lệ, thu hồi phiên theo quy định, không lộ account/token.                                                             |
+| Tích hợp / đạt        | Ngày 4 gửi email thật qua Gmail API, token 15 phút một lần, đổi mật khẩu hợp lệ, thu hồi phiên theo quy định, không lộ account/token.                                |
 | Interface / Mock v1.4 | PATCH password {currentPassword,newPassword,confirmPassword}; token unique/consume một lần theo 02 mục 16. Mock lỗi TOKEN_EXPIRED/VALIDATION_ERROR, resend trung tính. Ghép ngày 4. |
 
 ## TV2-04. Hồ sơ và avatar (Ngày 4; Action ngày 7)
@@ -295,7 +295,7 @@ Ngày 1 cả hai thống nhất interface v1.4 và fixture; ngày 2 Uy bàn giao
 
 | **Mục**               | **Nội dung**                                                                                                                                                                              |
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Thực hiện / file      | backend/src/seeds/index.js; users/conversations/messages/reports seed; Atlas, Render, Brevo, env, CORS/socket, Postman.                                                                   |
+| Thực hiện / file      | backend/src/seeds/index.js; users/conversations/messages/reports seed; Atlas, Render, Gmail API, env, CORS/socket, Postman.                                                                   |
 | Cần lấy / Mock        | Uy uploads/posts/comments/savedPosts seed, Cloudinary env, Revalidation secret, Vercel URL. Có thể chuẩn bị seed fixture riêng nhưng không tự tạo Schema khác.                            |
 | Yêu cầu Mock          | User/Upload ID tham chiếu nhất quán; 1 Admin/4 User/12 Post/12 Comment/6 saved/3 chat/15 message/4 report; trạng thái đa dạng. Không seed production tự động hoặc dùng mock auth để demo. |
 | Tích hợp / đạt        | Ngày 7 seed trên integration DB, ngày 9 BE live thật, test login/refresh/email/socket/upload/CORS/report; ngày 10 fix, tài liệu và demo.                                                  |
@@ -365,7 +365,7 @@ Không hardcode mock vào Component chính; tách theo thư mục mocks và serv
 | Validation/state | RHF/Zod đăng ký và đăng bài, BE validate lại; React Hooks/Context.                                                  |
 | Rendering/Action | SSR + ISR + SSG có minh chứng; updateProfile Server Action thay REST trực tiếp từ browser; Express xử lý nghiệp vụ. |
 | Auth/quyền       | JWT refresh, User/Admin, owner/member checks; chưa verified/locked/deleted không login.                             |
-| Advanced         | Cloudinary upload, Brevo email, Socket.IO realtime thật giữa 2 tài khoản.                                           |
+| Advanced         | Cloudinary upload, gửi email qua Gmail API, Socket.IO realtime thật giữa 2 tài khoản.                                  |
 | Bảo mật          | Không lộ secret/password/token/ảnh chat; dữ liệu riêng không cache chung; kiểm thử unauthorized.                    |
 | Git/deploy       | Public repo, ≥20 meaningful commit/người, PR/review, docs/env; Vercel/Render/Atlas live.                            |
 
@@ -378,7 +378,7 @@ Không hardcode mock vào Component chính; tách theo thư mục mocks và serv
 | Uy Header × Diệp Hook        | Ngày 7: số chưa đọc đúng, 0/99+, cập nhật khi nhận/read.                                                                        |
 | Uy Detail × Diệp Reports     | Ngày 6–8: gửi report thật, trùng pending bị chặn, admin ẩn/xóa qua Post Service.                                                |
 | Diệp Reports × Uy Revalidate | Ngày 8–9: bài ẩn/xóa không public, cache invalidate; lỗi service không đánh dấu resolved sai.                                   |
-| FE × BE deploy               | Ngày 9: login/refresh qua proxy, upload direct 5MB, socket direct, Brevo và SSR/ISR/SSG live.                                   |
+| FE × BE deploy               | Ngày 9: login/refresh qua proxy, upload direct 5MB, socket direct, Gmail API và SSR/ISR/SSG live.                                   |
 | Uy /about × Main Layout      | Ngày 3: guest mở từ Header/Footer, các link đúng; ngày 9: build route tĩnh và kiểm thử live. Không cần Diệp cung cấp API riêng. |
 
 # 9. Sản phẩm bàn giao cuối kỳ
@@ -408,10 +408,10 @@ Báo cáo theo đề bài: bìa thành viên/MSSV/nhóm, giới thiệu, kiến 
 | Git conflict                     | Branch riêng, PR review, owner file chung, thông báo package/schema/API.                           |
 | Cookie/Action/Socket khi deploy  | Thử sớm cả local và live, kiểm refresh, CORS, quyền và reconnect.                                  |
 | Render cold start / quota Free   | Khởi động và kiểm tra trước demo; xác minh giới hạn, không tự mua gói.                             |
-| Brevo deliverability             | Xác minh sender, test gửi link thật sớm, quota thực tế.                                            |
+| Khả năng gửi email qua Gmail API     | Kiểm tra quyền OAuth, tài khoản gửi, link nhận được và quota thực tế.                              |
 | Cloudinary ảnh chat              | Thử authenticated delivery Free và link hết hạn, không dùng URL public thay thế.                   |
 | Cache cũ / lỗi revalidation      | Log, thử lại, refresh UI, chặn detail ẩn/xóa tại API.                                              |
-| Chưa có duyệt của GV             | Xác nhận nhóm 2 người/10 ngày, đề tài tự chọn, Brevo và cách dùng Server Action.                   |
+| Chưa có duyệt của GV             | Xác nhận nhóm 2 người/10 ngày, đề tài tự chọn, Gmail API và cách dùng Server Action.                   |
 
 Kế hoạch sát, không nhiều dự phòng. Nếu có blocker thật, ghi rõ nhiệm vụ, lý do, phần đã làm với Mock, người cung cấp, mốc ghép lại; không che bằng trạng thái đã nghiệm thu. Mọi điều chỉnh phạm vi, deadline hoặc contract cần hai người trao đổi. Bộ tài liệu là thiết kế v1.4 đã thống nhất phía Uy để gửi Diệp, chưa phải kết quả triển khai hoặc xác nhận của giảng viên.
 
@@ -422,7 +422,7 @@ Phạm vi v1.4 vẫn gồm toàn bộ chức năng đã chốt. Ưu tiên để 
 | **Mức**                              | **Hạng mục / phương án**                                                                                                                                                                                                                                                                                         |
 |--------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Must – bảo vệ yêu cầu môn            | Project nền, UI responsive, 22 route theo kế hoạch; auth JWT/refresh/role, CRUD Users/Posts/Comments/Reports, validation, DB seed; tìm/lọc và trạng thái; Cloudinary upload, Socket.IO text realtime, SSR/ISR/SSG, Server Action, matching; Admin và triển khai live; Git/README/báo cáo/demo.                   |
-| Should – ưu tiên cao                 | Email reset (Brevo) để mục tiêu 3 kỹ thuật nâng cao; lưu bài, hồ sơ/ảnh đại diện, báo cáo theo dõi cơ bản, xác minh Email, read/unread. Không tự bỏ email verification trong auth đã chốt; cần quyết định chung nếu blocker thật.                                                                                |
+| Should – ưu tiên cao                 | Email reset (Gmail API) để mục tiêu 3 kỹ thuật nâng cao; lưu bài, hồ sơ/ảnh đại diện, báo cáo theo dõi cơ bản, xác minh Email, read/unread. Không tự bỏ email verification trong auth đã chốt; cần quyết định chung nếu blocker thật.                                                                                |
 | Could – đơn giản hóa giao diện trước | Animation, polish UI, badge realtime tinh chỉnh, thread reply và preview ảnh chat nâng cao. Nếu cần giảm tải: ưu tiên text chat hoạt động, giữ ảnh upload public; tạm hoãn chat ảnh hoặc reply cấp 1 chỉ sau thống nhất và cập nhật API/Schema/tiêu chí nghiệm thu. Không thay bảo mật ảnh chat bằng URL public. |
 | Không được giảm                      | Không bỏ phân quyền, validation, kiểm quyền ownership/member, bảo mật token/ảnh, không mock production; giữ ít nhất 2 kỹ thuật nâng cao thật và điểm khác biệt; không cắt CRUD/Server Actions/SSR+ISR để lấy thời gian làm UI.                                                                                   |
 
@@ -431,7 +431,7 @@ Phạm vi v1.4 vẫn gồm toàn bộ chức năng đã chốt. Ưu tiên để 
 | **Mốc**   | **Điều kiện / hành động nếu trễ**                                                                                                                                                   |
 |-----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Ngày 1–2  | Gửi 4 file + GitHub trước skeleton; khóa interface/Mock và repo; ngày 2 middleware, UI, model, danh mục. Nếu trễ ưu tiên các dependency này, báo rõ owner và mốc thay Mock.         |
-| Ngày 3–4  | Auth/Posts read, DB, upload, Brevo, revalidation; thử Vercel/Render staging login/refresh/ảnh/Email. Nếu lỗi hạ tầng tập trung xử lý trước ngày 5, không dời mọi deploy tới ngày 9. |
+| Ngày 3–4  | Auth/Posts read, DB, upload, Gmail API, revalidation; thử Vercel/Render staging login/refresh/ảnh/Email. Nếu lỗi hạ tầng tập trung xử lý trước ngày 5, không dời mọi deploy tới ngày 9. |
 | Ngày 5–7  | Chat text REST+Socket, Reports, Action, ảnh/read/unread, matching, seed. Nếu chậm, cả hai review Must/Should/Could; chỉ chuyển bớt việc khi cập nhật owner và contract.             |
 | Ngày 8    | Freeze nghiệp vụ, Admin và tích hợp. Nếu blocker: chốt giảm tải có đồng thuận, cập nhật phạm vi báo cáo và nghiệm thu; không đánh dấu Pass giả.                                     |
 | Ngày 9–10 | Chỉ test, sửa lỗi, deploy live, báo cáo/slide/demo. Kiểm lại repo sạch npm ci, API Postman, hai tài khoản, secret, link live, rubric và minh chứng đóng góp.                        |
