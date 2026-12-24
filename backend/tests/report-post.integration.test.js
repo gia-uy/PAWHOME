@@ -87,3 +87,15 @@ test("ẩn bài từ báo cáo cập nhật Post và Report trước khi revalid
   assert.equal(result.post.isHidden, true);
   assert.deepEqual(f.events, ["begin", "post-write", "report-write", "commit", "revalidate"]);
 });
+
+test("xóa bài từ báo cáo đánh dấu Post đã xóa và chỉ revalidate sau commit", async () => {
+  const f = fixture();
+  const result = await f.service.resolve(reportId, adminId, {
+    status: "resolved", action: "delete_post", resolutionNote: "Bài vi phạm",
+  });
+  assert.equal(f.getPost().isHidden, false);
+  assert.ok(f.getPost().deletedAt instanceof Date);
+  assert.equal(f.getReport().status, "resolved");
+  assert.equal(result.post.deletedAt, f.getPost().deletedAt);
+  assert.deepEqual(f.events, ["begin", "post-write", "report-write", "commit", "revalidate"]);
+});
