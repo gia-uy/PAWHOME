@@ -15,16 +15,27 @@ export default function QuickSearch() {
   const router = useRouter();
 
   function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const params = new URLSearchParams();
-    for (const key of ["keyword", "type", "species", "city"]) {
-      const value = String(form.get(key) ?? "").trim();
-      if (value) params.set(key, value);
-    }
-    const query = params.toString();
-    router.push(`/${query ? `?${query}` : ""}#latest-posts`);
+  event.preventDefault();
+
+  const form = new FormData(event.currentTarget);
+  const params = new URLSearchParams();
+
+  for (const key of ["keyword", "type", "species", "city"]) {
+    const value = String(form.get(key) ?? "").trim();
+
+    if (value) params.set(key, value);
   }
+
+  const query = params.toString();
+  const href = `/${query ? `?${query}` : ""}#latest-posts`;
+
+  router.push(href, { scroll: false });
+
+  document.getElementById("latest-posts")?.scrollIntoView({
+    behavior: "smooth",
+    block: "start",
+  });
+}
 
   return (
     <form
