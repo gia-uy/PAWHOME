@@ -35,7 +35,7 @@ Ngoài phạm vi: thanh toán, mua bán, quy trình đơn nhận nuôi riêng, A
 | **Thành viên**                                            | **Phạm vi chính**                                                                                                                                                                                                                                                                                                                  |
 |-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Uy – Frontend Lead + Fullstack Posts/Community            | Khởi tạo cả FE và BE skeleton; Design System, layout chung, Header/Footer; trang chủ 4 tab, danh mục, tìm kiếm/lọc, chi tiết, CRUD và trạng thái bài; bình luận/trả lời, lưu/chia sẻ, gợi ý tương đồng; Upload/Cloudinary; Admin bài đăng và bình luận; SSR/ISR/SSG/Revalidation; /about; Vercel; tích hợp các phần Diệp cung cấp. |
-| Diệp – Backend Lead + Fullstack Auth/Chat/Profile/Reports | Nhận BE skeleton, kết nối DB và hoàn thiện nền tảng Express, middleware, response/error, Axios/Proxy, AuthContext/guards, JWT/refresh, xác minh và reset Email; hồ sơ, chat realtime text/ảnh, báo cáo; Admin tài khoản/báo cáo, layout Admin/Auth/Chat; Server Action; Render, Atlas, Brevo.                                      |
+| Diệp – Backend Lead + Fullstack Auth/Chat/Profile/Reports | Nhận BE skeleton, kết nối DB và hoàn thiện nền tảng Express, middleware, response/error, Axios/Proxy, AuthContext/guards, JWT/refresh, xác minh và reset Email; hồ sơ, chat realtime text/ảnh, báo cáo; Admin tài khoản/báo cáo, layout Admin/Auth/Chat; Server Action; Render, Atlas, Gmail API.                                  |
 | Cả hai                                                    | Mock/Types/Seed theo module, Git/PR/review, kiểm thử từng phần và liên module, tài liệu, báo cáo, demo, nghiệm thu.                                                                                                                                                                                                                |
 
 Uy không làm thay nền tảng DB/Auth/Email/Socket.IO của Diệp. Diệp không xây dựng lại Post Service, Upload Service, UI dùng chung của Uy. Quyền sở hữu file là trách nhiệm chính, không phải giới hạn quyền truy cập kỹ thuật.
@@ -49,7 +49,7 @@ Uy không làm thay nền tảng DB/Auth/Email/Socket.IO của Diệp. Diệp kh
 | Database       | MongoDB Atlas Free + Mongoose 9.x.                                                                                                            |
 | Authentication | jsonwebtoken 9.x; bcryptjs 3.x; JWT access/refresh; HttpOnly Cookie.                                                                          |
 | Realtime       | Socket.IO 4.x + socket.io-client 4.x.                                                                                                         |
-| Email          | Brevo API v3 qua HTTPS; emailService.js.                                                                                                      |
+| Email          | Gmail API qua HTTPS và OAuth 2.0; backend/src/services/email.service.js.                                                                      |
 | Công cụ        | npm, Git/GitHub, VS Code, Postman, Chrome, Prettier, ESLint; MongoDB Compass tùy chọn.                                                        |
 | Local          | FE http://localhost:3000; BE http://localhost:5000; prefix /api.                                                                              |
 
@@ -64,9 +64,9 @@ Uy cài skeleton và chốt patch version an toàn tại thời điểm init, co
 | Cloudinary Free    | Uy          | Ảnh bài, avatar và chat; không công khai ảnh chat.                   |
 | Render Free        | Diệp        | Express + Socket.IO; lưu ý cold start sau thời gian không hoạt động. |
 | MongoDB Atlas Free | Diệp        | Database, các môi trường tách riêng.                                 |
-| Brevo Free         | Diệp        | Email xác minh và đặt lại mật khẩu bằng HTTPS API, xác minh sender.  |
+| Gmail API          | Diệp        | Email xác minh và đặt lại mật khẩu qua OAuth 2.0 và HTTPS API.       |
 
-Mục tiêu chi phí 0 đồng, không mua tên miền hoặc gói trả phí. Brevo thay Nodemailer/Gmail SMTP vì hạn chế SMTP của Render Free. Mức dự kiến 300 Email/ngày trên gói Free đã dùng khi lập kế hoạch; kiểm tra quota thực tế trước khi deploy. Kiểm tra deliverability, cold start, quota ảnh và khả năng ảnh authenticated trên gói Free; không coi thiết kế là kết quả kiểm thử. Không chia sẻ mật khẩu cá nhân; sử dụng quyền dự án và secret được trao đổi an toàn.
+Mục tiêu chi phí 0 đồng, không mua tên miền hoặc gói trả phí. Backend dùng Gmail API qua HTTPS thay vì SMTP; OAuth 2.0 lấy access token từ refresh token của tài khoản gửi. Kiểm tra quota và khả năng gửi thực tế của tài khoản trước khi demo, không mặc định một giới hạn cố định. Kiểm tra deliverability, cold start, quota ảnh và khả năng ảnh authenticated trên gói Free; không coi thiết kế là kết quả kiểm thử. Không chia sẻ mật khẩu cá nhân; sử dụng quyền dự án và secret được trao đổi an toàn.
 
 # 6. Cấu trúc Repository và coding convention
 
@@ -257,7 +257,11 @@ API_URL chỉ server (SSR/ISR/Proxy/Action); NEXT_PUBLIC_API_URL dùng upload; N
 >
 > CLOUDINARY_API_SECRET=
 >
-> BREVO_API_KEY=
+> GMAIL_CLIENT_ID=
+>
+> GMAIL_CLIENT_SECRET=
+>
+> GMAIL_REFRESH_TOKEN=
 >
 > EMAIL_FROM=
 >
@@ -265,7 +269,7 @@ API_URL chỉ server (SSR/ISR/Proxy/Action); NEXT_PUBLIC_API_URL dùng upload; N
 >
 > REVALIDATION_SECRET=
 
-Uy tạo .env.example cả hai; Diệp hoàn thiện Backend và phối hợp Auth/Proxy; Uy tạo revalidation secret dùng thống nhất với Diệp. Tuyệt đối không commit .env, .env.local, key, secret, token hoặc mật khẩu thật. Chỉ commit mẫu. Môi trường production dùng URL deploy tương ứng. Day 1 tạo thư mục/mẫu, Day 2 Atlas, Day 4 Cloudinary/Brevo, Day 7 seed, Day 9 kiểm tra env.
+Uy tạo .env.example cả hai; Diệp hoàn thiện Backend và phối hợp Auth/Proxy; Uy tạo revalidation secret dùng thống nhất với Diệp. Tuyệt đối không commit .env, .env.local, key, secret, token hoặc mật khẩu thật. Chỉ commit mẫu. Môi trường production dùng URL deploy tương ứng. Day 1 tạo thư mục/mẫu, Day 2 Atlas, Day 4 Cloudinary/Gmail API, Day 7 seed, Day 9 kiểm tra env.
 
 # 14. GitHub Workflow và quyền sở hữu
 
@@ -300,10 +304,10 @@ Cả hai thống nhất trước khi sửa next.config.ts, Schema, API Contract;
 | 3–5. ≥2 rendering; state; ≥2 form phức tạp                      | SSR + ISR + SSG; Hooks + Context; RHF/Zod đăng ký và đăng bài có điều kiện.                                                             |
 | 6–8. Express CRUD ≥4 entity, Database seed, Auth ≥2 role        | Router–Controller–Service–Model; Users, Posts, Comments, Reports CRUD theo quyền; Mongoose/Atlas; JWT refresh, User/Admin.              |
 | 9\. Server Actions thay REST call                               | Đã chốt updateProfile thay lời gọi REST trực tiếp từ trình duyệt; Action gọi Express server-side. Cách chấm điểm chưa được GV xác nhận. |
-| 10\. ≥2 kỹ thuật nâng cao                                       | Cloudinary, Socket.IO, Brevo Email (xác minh/reset); mục tiêu 3 hoạt động thực tế, không chỉ polling.                                   |
+| 10\. ≥2 kỹ thuật nâng cao                                       | Cloudinary, Socket.IO, Gmail API (xác minh/reset); mục tiêu 3 hoạt động thực tế, không chỉ polling.                                    |
 | 11–12. Deploy, GitHub                                           | Vercel, Render, Atlas; public repo, ≥20 meaningful commit/người, PR review, README, .env.example.                                       |
 
-SEO động/next/image và unit test ≥3 function hoặc E2E là khuyến khích của đề bài, không tự mở rộng phạm vi bắt buộc. Báo cáo giải thích SSR/ISR/SSG, kiến trúc, ERD, API, ảnh chụp, chạy local, triển khai, đóng góp và CLO1/CLO2. Đề bài gốc quy định nhóm 3–5, 5 tuần, đề tài tự chọn cần GV duyệt trước tuần 11; nhóm 2 người và 10 ngày là kế hoạch riêng cần được chấp thuận. Brevo không nằm trong ví dụ email của đề bài; xác nhận tương đương. Không cam kết điểm rubric khi chưa demo/kiểm thử.
+SEO động/next/image và unit test ≥3 function hoặc E2E là khuyến khích của đề bài, không tự mở rộng phạm vi bắt buộc. Báo cáo giải thích SSR/ISR/SSG, kiến trúc, ERD, API, ảnh chụp, chạy local, triển khai, đóng góp và CLO1/CLO2. Đề bài gốc quy định nhóm 3–5, 5 tuần, đề tài tự chọn cần GV duyệt trước tuần 11; nhóm 2 người và 10 ngày là kế hoạch riêng cần được chấp thuận. Gmail API không nằm trong ví dụ email của đề bài; xác nhận tương đương. Không cam kết điểm rubric khi chưa demo/kiểm thử.
 
 # 16. Kiểm tra khi bàn giao và triển khai
 
@@ -418,7 +422,7 @@ Guest là trạng thái chưa đăng nhập, không phải Role hoặc Collectio
 
 **Nhánh lỗi / hủy:** Email trùng/form sai: giữ form và báo lỗi. Link hết hạn/đã dùng/không hợp lệ: thông báo, cho yêu cầu gửi lại; chờ tối thiểu 60 giây và tuân rate limit. Không tự login, không dùng OTP.
 
-**Kỹ thuật:** POST /api/auth/register, /verify-email, /resend-verification (cùng prefix /api/auth). Brevo; link xác minh 24 giờ.
+**Kỹ thuật:** POST /api/auth/register, /verify-email, /resend-verification (cùng prefix /api/auth). Gmail API; link xác minh 24 giờ.
 
 ## UF-03. Đăng nhập — Diệp + Uy (Header)
 
@@ -448,7 +452,7 @@ Guest là trạng thái chưa đăng nhập, không phải Role hoặc Collectio
 
 **Bắt đầu:** Guest tại /login bấm Quên mật khẩu.
 
-**Luồng chính:** /forgot-password → nhập email → gửi yêu cầu → thông báo trung tính kiểm tra email → người dùng mở liên kết Brevo /reset-password?token=... → nhập mật khẩu mới và xác nhận → gửi reset → BE kiểm token một lần còn hạn.
+**Luồng chính:** /forgot-password → nhập email → gửi yêu cầu → thông báo trung tính kiểm tra email → người dùng mở liên kết trong email /reset-password?token=... → nhập mật khẩu mới và xác nhận → gửi reset → BE kiểm token một lần còn hạn.
 
 **Thành công:** Mật khẩu mới được lưu, thu hồi mọi phiên → /login → đăng nhập bằng mật khẩu mới → trang đích hợp lệ hoặc /.
 

@@ -223,7 +223,7 @@ JWT refresh nằm HttpOnly Cookie; xoay mỗi lần refresh, revoke phiên cũ; 
 | usedAt    | Date/null | Đã sử dụng / không còn hiệu lực  |
 | createdAt | Date      | Thời điểm tạo                    |
 
-Brevo gửi link /reset-password?token=...; dùng một lần, kiểm tra token hợp lệ và hạn, cập nhật passwordHash và thu hồi mọi refresh phiên. Khi gửi lại, vô hiệu liên kết cũ; tối thiểu 60 giây giữa yêu cầu, rate limit. Trả thông báo trung tính cho forgot-password, tránh dò email. TTL expiresAt; tiêu thụ token nguyên tử để tránh dùng hai lần. Vô hiệu token cũ bằng usedAt tại thời điểm phát link mới; thao tác đồng thời và unique index theo mục 16.
+Gmail API gửi link /reset-password?token=...; dùng một lần, kiểm tra token hợp lệ và hạn, cập nhật passwordHash và thu hồi mọi refresh phiên. Khi gửi lại, vô hiệu liên kết cũ; tối thiểu 60 giây giữa yêu cầu, rate limit. Trả thông báo trung tính cho forgot-password, tránh dò email. TTL expiresAt; tiêu thụ token nguyên tử để tránh dùng hai lần. Vô hiệu token cũ bằng usedAt tại thời điểm phát link mới; thao tác đồng thời và unique index theo mục 16.
 
 # 12. EmailVerificationTokens – Diệp
 
@@ -236,7 +236,7 @@ Brevo gửi link /reset-password?token=...; dùng một lần, kiểm tra token 
 | usedAt    | Date/null | Đã sử dụng / không còn hiệu lực |
 | createdAt | Date      | Thời điểm tạo                   |
 
-Sau đăng ký user chưa verified, Brevo gửi link /verify-email?token=...; xác minh bằng POST API, cập nhật isEmailVerified=true/emailVerifiedAt; sau đó login thủ công. Link dùng một lần, hết hạn thì cho gửi lại; vô hiệu link cũ, 60 giây tối thiểu và rate limit; response resend trung tính. TTL expiresAt, kiểm tra hạn thực tế; không tiêu thụ token chỉ vì tải trang GET hoặc trình quét email; Trang GET chỉ hiển thị, người dùng xác nhận bằng POST; kiểm tra dùng một lần theo mục 16. Không OTP.
+Sau đăng ký user chưa verified, Gmail API gửi link /verify-email?token=...; xác minh bằng POST API, cập nhật isEmailVerified=true/emailVerifiedAt; sau đó login thủ công. Link dùng một lần, hết hạn thì cho gửi lại; vô hiệu link cũ, 60 giây tối thiểu và rate limit; response resend trung tính. TTL expiresAt, kiểm tra hạn thực tế; không tiêu thụ token chỉ vì tải trang GET hoặc trình quét email; Trang GET chỉ hiển thị, người dùng xác nhận bằng POST; kiểm tra dùng một lần theo mục 16. Không OTP.
 
 # 13. Quan hệ và chỉ mục quan trọng
 
