@@ -1,237 +1,376 @@
-# PawHome
+# PawHome – Cộng đồng hỗ trợ thú cưng
 
-Website tìm kiếm thú cưng thất lạc, tìm lại chủ cho thú cưng đi lạc và kết nối nhận nuôi. Đồ án INT1334 – Lập trình Web hiện đại.
+PawHome là ứng dụng web fullstack hỗ trợ tìm kiếm thú cưng thất lạc,
+tìm lại chủ cho thú cưng đi lạc và kết nối nhận nuôi.
 
-**Hợp đồng kỹ thuật v1.4 · Uy (TV1) và Diệp (TV2) · Kế hoạch 10 ngày.**
+Đồ án cuối kỳ môn Lập trình Web (INT1334).
 
-## 1. Tài liệu dự án
+## 1. Liên kết dự án
 
-Đọc cả bốn tài liệu trước khi triển khai. Các bản Markdown dưới đây chuyển từ bộ Word v1.4 đã cập nhật tên Uy/Diệp, để thuận tiện tra cứu trên GitHub và trong công cụ hỗ trợ lập trình. Nếu phát hiện khác biệt khi chuyển định dạng, đối chiếu file `PAWHOME Hợp đồng.pdf` đã chốt của nhóm. Không tự thay đổi phạm vi, schema, API, interface hoặc công việc của người còn lại.
+- GitHub: https://github.com/gia-uy/PAWHOME
+- Live Demo: https://pawhome-coral.vercel.app
+- Backend API: https://pawhome-62vn.onrender.com
+- Health Check: https://pawhome-62vn.onrender.com/api/health
 
-| Tài liệu | Nội dung |
+## 2. Chức năng chính
+
+- Đăng ký, đăng nhập, xác minh email và đặt lại mật khẩu.
+- Quản lý hồ sơ và ảnh đại diện người dùng.
+- Đăng bài thú cưng thất lạc, tìm chủ và nhận nuôi.
+- Tìm kiếm, lọc và xem chi tiết bài đăng.
+- Chỉnh sửa, xóa và cập nhật trạng thái bài đăng.
+- Bình luận, phản hồi và lưu bài đăng.
+- Gợi ý bài đăng thú cưng tương đồng (Pet Matching).
+- Nhắn tin thời gian thực và gửi hình ảnh.
+- Báo cáo nội dung vi phạm.
+- Quản trị người dùng, bài đăng, bình luận và báo cáo.
+- Giao diện responsive trên máy tính, tablet và điện thoại.
+
+## 3. Công nghệ sử dụng
+
+| Thành phần | Công nghệ |
 |---|---|
-| [01 – Hợp đồng kỹ thuật](docs/technical-contract.md) | Kiến trúc, công nghệ, UI, rendering, 22 route, quy ước, 24 User Flow |
-| [02 – Database Schema](docs/database-schema.md) | 11 collection, field, validation, index, seed |
-| [03 – API Contract](docs/api-contract.md) | REST API, DTO, auth, shared interfaces, Socket.IO |
-| [04 – Phân công và tiến độ](docs/work-plan.md) | Nhiệm vụ, phụ thuộc, Mock, mốc bàn giao, nghiệm thu |
+| Frontend | Next.js 16.5.1, React 19, TypeScript |
+| Giao diện | Tailwind CSS 4, Lucide React |
+| Form và Validation | React Hook Form, Zod |
+| HTTP Client | Axios |
+| Backend | Node.js 24.x, Express 5.3.0 |
+| Database | MongoDB Atlas, Mongoose 9 |
+| Authentication | JWT, Refresh Token, bcryptjs |
+| Realtime | Socket.IO |
+| File Upload | Multer, Cloudinary |
+| Email | Gmail API qua HTTPS, OAuth 2.0 |
+| Testing | Node.js Test Runner |
+| Deployment | Vercel, Render |
+| Version Control | Git, GitHub |
 
-## 2. Công nghệ và môi trường
+## 4. Kiến trúc hệ thống
 
-- Node.js 24 LTS, npm, Git.
-- Frontend: Next.js 16 App Router, React 19, TypeScript 5, Tailwind CSS 4, Axios 1, React Hook Form 7, Zod 4, Lucide React, Socket.IO Client 4.
-- Backend: Express 5, JavaScript ES Modules, Mongoose 9, Multer 2, Cloudinary 2, jsonwebtoken 9, bcryptjs 3, Socket.IO 4; Brevo API v3 qua HTTPS khi triển khai email.
-- Cài bằng `npm ci` trong từng thư mục, theo `package-lock.json` đã commit; không tự nâng dependencies. Node.js dùng phiên bản 24.x theo `.nvmrc`.
-- ESLint 9.39.5 được dùng tạm ở giai đoạn khởi tạo vì plugin của eslint-config-next chưa khai báo hỗ trợ ESLint 10 trong log cài đặt. ESLint 9 đã hết hỗ trợ; nhóm cần thống nhất phương án nâng cấp tương thích khi có thể. Không dùng `--force` hoặc `--legacy-peer-deps` để che xung đột.
-- Next.js tắt Cache Components theo hợp đồng. Cấu hình Turbopack dùng root PAWHOME và Tailwind loader theo nền đã kiểm thử local; thống nhất trước khi sửa `next.config.ts`.
+Frontend Next.js được triển khai trên Vercel và giao tiếp
+với Backend Express được triển khai trên Render.
 
-## 3. Cài đặt và chạy local
+Backend sử dụng MongoDB Atlas để lưu trữ dữ liệu,
+Cloudinary để lưu trữ hình ảnh và Gmail API để gửi email.
 
-Sau khi PR khởi tạo đã merge vào `dev`, Diệp chấp nhận lời mời collaborator rồi thực hiện:
+```mermaid
+flowchart TD
+    U[Người dùng] --> FE[Next.js - Vercel]
+    FE <-->|REST API / Socket.IO| BE[Express.js - Render]
+    BE <--> DB[(MongoDB Atlas)]
+    BE <--> CL[Cloudinary]
+    BE --> GM[Gmail API]
+```
+
+Backend được tổ chức theo các tầng:
+
+Routes → Controllers → Services → Models.
+
+Middleware đảm nhiệm xác thực, phân quyền và xử lý lỗi.
+Validators kiểm tra dữ liệu đầu vào trước khi xử lý nghiệp vụ.
+
+Frontend sử dụng App Router, Dynamic Route, Nested Layout,
+Context API và các chiến lược rendering SSR, SSG, ISR.
+Trang chủ áp dụng revalidation 60 giây; trang giới thiệu
+sử dụng nội dung tĩnh.
+
+## 5. Cấu trúc repository
+
+```text
+PAWHOME/
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── app/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── lib/
+│   │   ├── services/
+│   │   ├── actions/
+│   │   ├── schemas/
+│   │   └── types/
+│   ├── tests/
+│   ├── .env.example
+│   └── package.json
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── models/
+│   │   ├── routes/
+│   │   ├── controllers/
+│   │   ├── services/
+│   │   ├── middleware/
+│   │   ├── validators/
+│   │   ├── sockets/
+│   │   ├── seeds/
+│   │   └── utils/
+│   ├── tests/
+│   ├── .env.example
+│   └── package.json
+├── docs/
+├── shared/
+│   └── locations.json
+├── .nvmrc
+├── README-ASSETS.md
+└── README.md
+```
+
+## 6. Hướng dẫn cài đặt và chạy local
+
+### 6.1. Yêu cầu
+
+- Node.js 24.x.
+- npm và Git.
+- MongoDB hoặc MongoDB Atlas.
+- Tài khoản Cloudinary và cấu hình Gmail API
+  nếu cần kiểm thử các chức năng tương ứng.
+
+### 6.2. Clone repository
 
 ```powershell
 git clone https://github.com/gia-uy/PAWHOME.git
 cd PAWHOME
-git switch dev
-git pull --ff-only origin dev
+git switch main
 ```
 
-Nếu đã clone, chỉ cần cập nhật nhánh `dev`, không clone lồng thư mục.
-
-Cài thư viện và sao chép file môi trường mẫu (chỉ khi chưa có file local):
+### 6.3. Cài đặt dependencies
 
 ```powershell
 cd frontend
 npm ci
-if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
+
 cd ../backend
 npm ci
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+
 cd ..
 ```
 
-Các secret và URI còn trống ở giai đoạn skeleton. Bổ sung giá trị thật khi triển khai dịch vụ tương ứng; không commit file môi trường thật. Không đưa secret vào biến `NEXT_PUBLIC_*`.
+### 6.4. Cấu hình môi trường
 
-Mở hai Terminal riêng ở thư mục gốc PAWHOME.
-
-**Terminal 1 – Frontend:**
+Từ thư mục gốc PAWHOME:
 
 ```powershell
 cd frontend
-npm run dev
+if (-not (Test-Path .env.local)) {
+    Copy-Item .env.example .env.local
+}
+
+cd ../backend
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+}
+
+cd ..
 ```
 
-Truy cập <http://localhost:3000>.
+Frontend sử dụng các biến:
 
-**Terminal 2 – Backend:**
+| Biến | Mục đích |
+|---|---|
+| API_URL | Địa chỉ backend phía server |
+| NEXT_PUBLIC_API_URL | Địa chỉ API phía trình duyệt |
+| NEXT_PUBLIC_SOCKET_URL | Địa chỉ kết nối Socket.IO |
+| REVALIDATION_SECRET | Bảo vệ yêu cầu revalidation |
+
+Backend sử dụng các nhóm biến:
+
+- PORT, NODE_ENV: cấu hình môi trường chạy.
+- MONGODB_URI: kết nối cơ sở dữ liệu.
+- FRONTEND_URL: địa chỉ frontend.
+- JWT_ACCESS_SECRET, JWT_REFRESH_SECRET: xác thực.
+- CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY,
+  CLOUDINARY_API_SECRET: lưu trữ ảnh.
+- GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET,
+  GMAIL_REFRESH_TOKEN: xác thực Gmail API.
+- EMAIL_FROM, EMAIL_FROM_NAME: thông tin người gửi.
+- REVALIDATION_SECRET: đồng bộ với frontend.
+- SEED_PASSWORD: mật khẩu dữ liệu mẫu trên môi trường dev.
+
+Khi chạy local, sử dụng địa chỉ frontend localhost:3000
+và backend localhost:5000 theo file môi trường mẫu.
+
+Không commit file .env, .env.local, token hoặc secret thật.
+Các biến NEXT_PUBLIC_* không được chứa thông tin bí mật.
+
+### 6.5. Khởi chạy ứng dụng
+
+Terminal 1 – Backend:
 
 ```powershell
 cd backend
 npm run dev
 ```
 
-Kiểm tra <http://localhost:5000/api/health>. Endpoint này chỉ phục vụ kiểm tra skeleton, không phải API nghiệp vụ. Kết quả dự kiến: `{"success":true,"data":{"status":"ok"},"message":"PawHome API is running"}`.
-
-Nếu port bị chiếm, xác định và dừng server cũ nếu phù hợp; không tự đổi port chung. Dừng server bằng Ctrl+C.
-
-Kiểm tra frontend trước khi tạo PR:
+Terminal 2 – Frontend:
 
 ```powershell
 cd frontend
+npm run dev
+```
+
+Truy cập:
+
+- Frontend: http://localhost:3000
+- Backend Health Check: http://localhost:5000/api/health
+
+## 7. Dữ liệu mẫu
+
+Hệ thống cung cấp seed cho người dùng, hình ảnh,
+bài đăng, bình luận, bài đã lưu, hội thoại và báo cáo.
+
+Trước khi chạy, cấu hình MONGODB_URI và SEED_PASSWORD
+trong backend/.env.
+
+```powershell
+cd backend
+npm run seed
+```
+
+Seed chỉ được phép chạy trên các database:
+
+- pawhome_tv1_dev
+- pawhome_tv2_dev
+- pawhome_integration
+
+Script không chạy trong NODE_ENV=production.
+Không chạy seed trên cơ sở dữ liệu production hoặc
+ghi đè dữ liệu người dùng đang tồn tại.
+
+## 8. Kiểm thử
+
+Frontend:
+
+```powershell
+cd frontend
+npx tsc --noEmit
 npm run lint
+node --test tests/*.test.mjs
 npm run build
 ```
 
-Kiểm tra backend skeleton từ thư mục gốc:
+Backend:
 
 ```powershell
 cd backend
-node --check src/app.js
-node --check src/server.js
+node --test tests/*.test.js
 ```
 
-Sau khi có nghiệp vụ, chạy test module và kiểm tra tích hợp theo tài liệu 04. Chạy được skeleton không đồng nghĩa auth, DB, email, upload hoặc realtime đã hoạt động.
+Kiểm thử bao gồm validation, API, authentication,
+nghiệp vụ bài đăng, bình luận, lưu bài, matching,
+chat và các chức năng quản trị.
 
-## 4. Cấu trúc repository
+## 9. Triển khai
 
-```text
-PAWHOME/
-  frontend/
-    public/
-      images/
-        logo/
-        banners/
-        auth/
-    src/
-      app/
-        fonts/
-          licenses/
-        globals.css
-        layout.tsx
-        page.tsx
-        icon.svg
-        apple-icon.png
-      components/
-      context/
-      hooks/
-      lib/
-      services/
-      actions/
-      schemas/
-      types/
-      mocks/
-    .env.example
-    .gitignore
-    package.json
-    package-lock.json
-  backend/
-    src/
-      app.js
-      server.js
-      config/
-      models/
-      routes/
-      controllers/
-      services/
-      middleware/
-      validators/
-      sockets/
-      utils/
-      seeds/
-      templates/email/
-        verify-email.html
-    .env.example
-    package.json
-    package-lock.json
-  docs/
-    api-contract.md
-    database-schema.md
-    technical-contract.md
-    work-plan.md
-    design-system/
-      tailwind-theme.css
-      tokens.css
-  shared/
-    locations.json
-  .gitignore
-  .nvmrc
-  README.md
-  README-ASSETS.md
+### 9.1. Frontend – Vercel
+
+- Kết nối repository gia-uy/PAWHOME.
+- Framework Preset: Next.js.
+- Root Directory: frontend.
+- Node.js Version: 24.x.
+- Cho phép sử dụng source files ngoài Root Directory.
+- Cấu hình các biến môi trường theo frontend/.env.example.
+- Build ứng dụng và triển khai lên Production.
+- Sử dụng nhánh main cho bản phát hành ổn định.
+
+Domain frontend:
+
+https://pawhome-coral.vercel.app
+
+Cấu hình địa chỉ backend:
+
+```env
+API_URL=https://pawhome-62vn.onrender.com
+NEXT_PUBLIC_API_URL=https://pawhome-62vn.onrender.com
+NEXT_PUBLIC_SOCKET_URL=https://pawhome-62vn.onrender.com
 ```
 
-`shared/locations.json` ban đầu chỉ là danh mục rỗng (`version: draft`), chưa sử dụng như dữ liệu địa phương thật. Uy bổ sung mã tỉnh/xã chính thức theo TV1-03 ngày 2.
+REVALIDATION_SECRET được cấu hình riêng và đồng bộ
+với backend khi sử dụng cơ chế revalidation.
 
-### Assets và Design System
+### 9.2. Backend – Render
 
-- Logo, banner và minh họa Authentication được lưu trong `frontend/public/images/`; sử dụng URL từ gốc website, ví dụ `/images/logo/logo.svg`.
-- Font được lưu local trong `frontend/src/app/fonts/` và nạp bằng `next/font/local` trong `src/app/layout.tsx`: Titan One cho logo, Baloo 2 cho tiêu đề, Nunito cho nội dung. Các file OFL tương ứng nằm trong `fonts/licenses/`. `Nunito-Italic-VariableFont_wght.ttf` được lưu kèm; nếu cần dùng font nghiêng toàn cục, phải đăng ký thêm cấu hình `localFont` trước khi sử dụng.
-- Design Tokens đang hoạt động được khai báo trong `frontend/src/app/globals.css`. Hai file trong `docs/design-system/` là tài liệu tham chiếu; không dán thêm một khối `@theme` trùng lặp vào `globals.css`.
-- Email xác minh mẫu nằm tại `backend/src/templates/email/verify-email.html`. Backend Email Service sẽ thay các placeholder `{{name}}`, `{{verifyUrl}}`, `{{logoUrl}}`; `logoUrl` phải là URL HTTPS công khai khi gửi email thật.
+- Kết nối repository GitHub.
+- Root Directory: backend.
+- Build Command: npm ci.
+- Start Command: npm start.
+- Cấu hình MongoDB Atlas, JWT, Cloudinary,
+  Gmail API và các biến môi trường cần thiết.
 
-## 5. Phân công và bàn giao
+Địa chỉ backend:
 
-- **Uy (TV1):** tạo skeleton, Design System/UI, Main Layout, Posts/Comments/SavedPosts/Upload, matching, Admin Posts/Comments, SSR/ISR/SSG/Revalidation, Vercel.
-- **Diệp (TV2):** tiếp quản `backend/src/app.js` và `backend/src/server.js` sau bàn giao; Backend Core, DB, Auth/Email, Axios/Proxy, Profile/Chat/Reports, Admin Users/Reports, Server Action, Render/Atlas/Brevo.
-- Cả hai làm FE và BE theo module, chuẩn bị Types/Mock/Seed đúng hợp đồng; không tự viết lại module của nhau. Đối chiếu ma trận bàn giao và nhiệm vụ chi tiết trong tài liệu 04.
-- Các file dùng chung như `next.config.ts`, schema, API và dependencies: thống nhất trước khi sửa. Sau bàn giao, Diệp quản lý mount router vào Express; Uy phối hợp PR để tích hợp router module của mình.
+https://pawhome-62vn.onrender.com
 
-## 6. Git Workflow
+Cấu hình địa chỉ frontend:
+
+```env
+FRONTEND_URL=https://pawhome-coral.vercel.app
+```
+
+Sau khi triển khai, kiểm tra Health Check, đăng nhập,
+bài đăng, upload, chat và các chức năng quản trị.
+
+## 10. Phân công thành viên
+
+### Uy – TV1
+
+- Khởi tạo dự án và quản lý GitHub.
+- Design System, component dùng chung, Main Layout.
+- Trang chủ, danh mục, tìm kiếm và lọc bài đăng.
+- Posts, Comments, Saved Posts, Upload.
+- Pet Matching và cập nhật trạng thái.
+- Quản trị bài đăng và bình luận.
+- SSR, SSG, ISR và Revalidation.
+- Triển khai frontend trên Vercel.
+
+### Diệp – TV2
+
+- Backend Core và kết nối MongoDB Atlas.
+- Authentication, Authorization và Gmail API.
+- Form đăng bài và tích hợp nghiệp vụ.
+- AuthContext, Axios và API Proxy.
+- Hồ sơ người dùng, Chat và Reports.
+- Quản trị người dùng và báo cáo.
+- Server Actions.
+- Triển khai backend trên Render.
+
+Cả hai phối hợp tích hợp hệ thống, code review,
+kiểm thử và hoàn thiện sản phẩm.
+
+## 11. Git Workflow
 
 | Nhánh | Mục đích |
 |---|---|
-| `main` | Bản ổn định/Production |
-| `dev` | Nhánh tích hợp chung |
-| `feature/*` | Nhánh phát triển từng nhiệm vụ |
-| `fix/*` | Sửa lỗi |
-| `hotfix/*` | Sửa lỗi khẩn cấp Production, sau đó đồng bộ lại dev |
+| main | Phiên bản ổn định, Production |
+| dev | Nhánh tích hợp |
+| feature/* | Phát triển chức năng |
+| fix/* | Sửa lỗi |
+| hotfix/* | Sửa lỗi khẩn cấp Production |
+| docs/* | Cập nhật tài liệu |
 
-Không code hoặc push trực tiếp vào `main` hay `dev` trong quá trình phát triển thông thường. Tạo nhánh từ `dev` mới nhất; mỗi PR vào `dev` cần người còn lại review. Chỉ merge `dev` sang `main` khi kiểm thử đạt.
+Quy trình:
 
-Ví dụ nhiệm vụ đầu của Diệp sau khi nhận nền (chạy tại thư mục gốc, working tree sạch):
+1. Đồng bộ nhánh dev.
+2. Tạo nhánh cho nhiệm vụ.
+3. Phát triển và kiểm thử.
+4. Commit theo Conventional Commits.
+5. Tạo Pull Request vào dev.
+6. Thành viên còn lại review.
+7. Merge dev sang main khi kiểm thử đạt.
 
-```powershell
-git switch dev
-git pull --ff-only origin dev
-git switch -c feature/backend-core
-```
+Không push trực tiếp lên main, không force push để
+ghi đè lịch sử đóng góp của thành viên khác.
 
-Sau khi hoàn thành một phần có ý nghĩa và đã kiểm thử:
+## 12. Tài liệu kỹ thuật
 
-```powershell
-git status
-git add <file-hoac-thu-muc-da-sua>
-git diff --cached --stat
-git commit -m "feat: implement backend core"
-git push -u origin feature/backend-core
-```
+- [Hợp đồng kỹ thuật](docs/technical-contract.md)
+- [Database Schema](docs/database-schema.md)
+- [API Contract](docs/api-contract.md)
+- [Phân công và tiến độ](docs/work-plan.md)
+- [Tài liệu tài nguyên giao diện](README-ASSETS.md)
 
-Thay `<file-hoac-thu-muc-da-sua>` bằng đường dẫn thực tế; không nhập nguyên dấu ngoặc. Trên GitHub mở Pull Request với base `dev`, compare `feature/backend-core`, mô tả thay đổi và kết quả test. Uy review, sau đó merge khi đạt.
+Hợp đồng v1.4 là tài liệu thiết kế ban đầu.
+Dịch vụ email trong phiên bản triển khai sử dụng
+Gmail API thay cho Brevo.
 
-Sau khi PR đã merge, đồng bộ nhánh `dev`:
-
-```powershell
-git switch dev
-git pull --ff-only origin dev
-```
-
-Để cập nhật một nhánh feature đang làm dở khi `dev` có thay đổi, trước hết lưu/commit công việc của mình, rồi chạy trên nhánh feature:
-
-```powershell
-git fetch origin
-git merge origin/dev
-```
-
-Nếu có conflict, kiểm tra `git status`, phối hợp người phụ trách file, sửa conflict rồi `git add` các file đã sửa và hoàn thành merge. Không dùng force push để xử lý conflict hoặc ghi đè code người khác.
-
-Nhánh gợi ý xem mục 14 tài liệu 01. Commit theo Conventional Commits, ví dụ `feat:`, `fix:`, `docs:`, `test:`, `chore:`; tối thiểu 20 commit có ý nghĩa mỗi người theo hợp đồng. Không chia commit hình thức.
-
-## 7. Quy tắc khi sử dụng Codex hoặc trợ lý lập trình
-
-- Đọc README và cả bốn tài liệu trong `docs/`; chỉ triển khai mã nhiệm vụ đang được giao.
-- Giữ nguyên tên package, schema, DTO, endpoint, interface và file ownership đã chốt; nếu có vướng mắc phải trao đổi trước khi thay đổi phần dùng chung.
-- Mock phải đúng contract, không giả lập auth hoặc quyền trong production; không sử dụng dữ liệu mock để nghiệm thu tích hợp thật.
-- Kiểm tra diff, lint/build/test trước khi commit; không đưa `.env`, secret, token, mật khẩu, `node_modules/` hoặc `.next/` lên GitHub.
-- AI không thay thế trách nhiệm review, kiểm thử và xác nhận của hai thành viên.
-
-## 8. Trạng thái bộ khung
-
-Frontend và Backend skeleton đã chạy local theo log của Uy; frontend lint/build đã đạt trước bước đóng gói. Kiểm tra lại `npm ci`, lint/build, health API và danh sách file Git trước khi bàn giao. DB thật, auth, email, upload, chat, giao diện PawHome và các nghiệp vụ chưa được triển khai ở TV1-01. Sau khi PR nền merge vào `dev` và Diệp clone/chạy được, hai người tiếp tục theo kế hoạch ngày 1–2.
+Các thay đổi so với thiết kế ban đầu cần được
+hai thành viên thống nhất và cập nhật tài liệu.
