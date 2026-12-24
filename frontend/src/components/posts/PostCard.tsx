@@ -4,7 +4,8 @@ import { Check, Clock3, MapPin } from "lucide-react";
 import BookmarkButton from "@/components/saved-posts/BookmarkButton";
 import type { PostDto, PostType } from "@/types/post";
 import { getLocationLabel } from "@/lib/locations";
-import { formatPostDate, getAuthorInitials, getPetInfo, getPostStatusLabel } from "@/lib/post-presentation";
+import Avatar from "@/components/ui/Avatar";
+import { formatPostDate, getPetInfo, getPostStatusLabel } from "@/lib/post-presentation";
 
 export interface PostCardProps {
   post: PostDto;
@@ -146,14 +147,11 @@ export function PostCard({ post, layout = "default" }: PostCardProps) {
           gap-2
         ">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="
-              flex size-[26px] shrink-0
-              items-center justify-center
-              rounded-full bg-text
-              font-sans text-[10px] font-bold text-white
-            ">
-              {getAuthorInitials(post.author.name)}
-            </span>
+            <Avatar
+            name={post.author.name}
+            src={post.author.avatarUrl}
+            size="sm"
+        />
 
             <span className="
               truncate font-sans text-[13px]
