@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xác minh tài khoản PawHome</title>
+</head>
+<!--
+  Mẫu email xác minh tài khoản (màn 03e). Thay các biến trước khi gửi qua Gmail API:
+  {{name}}       tên người dùng
+  {{verifyUrl}}  link /verify-email?token=... (hiệu lực 24 giờ, dùng một lần)
+  {{logoUrl}}    URL công khai của logo/logo-white.png (email không hiển thị SVG ổn định)
+-->
+<body style="margin:0;padding:0;background:#FFFEF8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFEF8;padding:32px 12px;">
+<tr><td align="center">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#FFFFFF;border-radius:16px;overflow:hidden;font-family:Nunito,Arial,Helvetica,sans-serif;color:#292524;">
+    <!-- Header -->
+    <tr><td align="center" style="background:#0079A3;padding:32px 24px 28px;">
+      <img src="{{logoUrl}}" width="200" alt="PawHome" style="display:block;border:0;width:200px;height:auto;">
+      <p style="margin:10px 0 0;font-size:15px;font-weight:600;color:#FFFFFF;">Kết nối yêu thương, tìm lại mái nhà</p>
+    </td></tr>
+    <!-- Body -->
+    <tr><td style="padding:36px 40px 32px;">
+      <h1 style="margin:0 0 20px;text-align:center;font-family:'Baloo 2',Arial,sans-serif;font-size:28px;line-height:1.3;color:#292524;">Xác minh tài khoản của bạn</h1>
+      <p style="margin:0 0 16px;font-size:16px;line-height:1.6;">Xin chào {{name}},</p>
+      <p style="margin:0 0 24px;font-size:16px;line-height:1.6;">Cảm ơn bạn đã tham gia cộng đồng PawHome! Hãy xác minh địa chỉ Email để kích hoạt tài khoản và bắt đầu kết nối với những người yêu thú cưng.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border-radius:12px;background:#0079A3;">
+        <a href="{{verifyUrl}}" style="display:block;padding:16px 24px;font-size:17px;font-weight:700;color:#FFFFFF;text-decoration:none;">Xác minh tài khoản</a>
+      </td></tr></table>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;"><tr><td style="background:#FDF5B5;border-radius:12px;padding:16px 20px;font-size:15px;line-height:1.5;">
+        Liên kết xác minh có hiệu lực trong <strong>24 giờ</strong> và chỉ được sử dụng một lần.
+      </td></tr></table>
+      <p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:#78716C;">Nút không hoạt động? Sao chép liên kết sau vào trình duyệt:<br><a href="{{verifyUrl}}" style="color:#0079A3;word-break:break-all;">{{verifyUrl}}</a></p>
+      <p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#78716C;">Nếu bạn không đăng ký tài khoản PawHome, vui lòng bỏ qua Email này.</p>
+      <p style="margin:0;font-size:16px;line-height:1.7;font-weight:700;">Thân mến,<br>Đội ngũ PawHome</p>
+    </td></tr>
+    <!-- Footer -->
+    <tr><td align="center" style="background:#FC8DA1;padding:18px 24px;font-size:13px;line-height:1.6;color:#292524;">
+      © 2026 PawHome · Cộng đồng yêu thú cưng<br>Đây là Email tự động, vui lòng không trả lời.
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body>
+</html>
