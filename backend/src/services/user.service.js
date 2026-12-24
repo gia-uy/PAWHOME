@@ -9,10 +9,14 @@ import { userDto } from "./session.service.js";
 import { validateProfilePatch } from "../validators/profile.validator.js";
 import { attachUploads, cleanupUnusedUpload } from "./upload.service.js";
 
+export async function getAvatarUrl(user, uploads = Upload) {
+  if (!user.avatarId) return null;
+  const upload = await uploads.findOne({ _id: user.avatarId, uploadedBy: user._id, purpose: "avatar", status: "attached" });
+  return upload?.url ?? null;
+}
+
 async function profileDto(user) {
-  if (!user.avatarId) return userDto(user);
-  const upload = await Upload.findOne({ _id: user.avatarId, uploadedBy: user._id, purpose: "avatar", status: "attached" });
-  return userDto(user, upload?.url ?? null);
+  return userDto(user, await getAvatarUrl(user));
 }
 
 export async function getCurrentUser(userId) {

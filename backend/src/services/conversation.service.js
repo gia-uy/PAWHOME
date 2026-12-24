@@ -3,12 +3,13 @@ import { Conversation } from "../models/conversation.model.js";
 import { Message } from "../models/message.model.js";
 import { User } from "../models/user.model.js";
 import { AppError } from "../utils/appError.js";
+import { getAvatarUrl as resolveAvatarUrl } from "./user.service.js";
 
 const validId = (value) => typeof value === "string" && /^[a-f0-9]{24}$/i.test(value);
 const bad = (field) => new AppError(400, "VALIDATION_ERROR", "Dữ liệu không hợp lệ.", [{ field, message: "Giá trị không hợp lệ." }]);
 const messageDto = (m) => ({ _id: String(m._id), conversationId: String(m.conversationId), senderId: String(m.senderId), type: m.type, content: m.content ?? null, imageId: m.imageId ? String(m.imageId) : null, clientMessageId: m.clientMessageId, readAt: m.readAt?.toISOString() ?? null, createdAt: m.createdAt.toISOString() });
 
-export function createConversationService({ getPostSummary, chats = Conversation, messages = Message, users = User, transaction = (fn) => mongoose.connection.transaction(fn), events = null, uploadService = null }) {
+export function createConversationService({ getPostSummary, chats = Conversation, messages = Message, users = User, getAvatarUrl = resolveAvatarUrl, transaction = (fn) => mongoose.connection.transaction(fn), events = null, uploadService = null }) {
   if (typeof getPostSummary !== "function") throw new TypeError("getPostSummary is required");
   async function member(chatId, userId) {
     if (!validId(chatId)) throw bad("id");
@@ -82,7 +83,8 @@ export function createConversationService({ getPostSummary, chats = Conversation
     ]);
     const blockedReason = !other || other.isLocked || other.deletedAt ? "USER_NOT_AVAILABLE" : !post || post.isHidden || post.deletedAt ? "POST_NOT_AVAILABLE" : null;
     const safePost = post && (post.isHidden || post.deletedAt) ? { _id: String(post._id), authorId: String(post.authorId), type: post.type, status: post.status, isHidden: post.isHidden, deletedAt: post.deletedAt, title: "Bài đăng không còn công khai", coverUrl: null } : post;
-    return { _id: String(chat._id), postId: String(chat.postId), ownerId: String(chat.ownerId), requesterId: String(chat.requesterId), otherUser: other ? { _id: String(other._id), name: other.name, avatarUrl: null } : { _id: String(otherId), name: "Tài khoản không còn khả dụng", avatarUrl: null }, post: safePost, lastMessage: lastMessage ? messageDto(lastMessage) : null, lastMessageAt: chat.lastMessageAt?.toISOString() ?? null, unreadCount: unread, canSend: !blockedReason, blockedReason, createdAt: chat.createdAt.toISOString(), updatedAt: chat.updatedAt.toISOString() };
+    const avatarUrl = other && !other.deletedAt ? await getAvatarUrl(other) : null;
+    return { _id: String(chat._id), postId: String(chat.postId), ownerId: String(chat.ownerId), requesterId: String(chat.requesterId), otherUser: other ? { _id: String(other._id), name: other.name, avatarUrl } : { _id: String(otherId), name: "Tài khoản không còn khả dụng", avatarUrl: null }, post: safePost, lastMessage: lastMessage ? messageDto(lastMessage) : null, lastMessageAt: chat.lastMessageAt?.toISOString() ?? null, unreadCount: unread, canSend: !blockedReason, blockedReason, createdAt: chat.createdAt.toISOString(), updatedAt: chat.updatedAt.toISOString() };
   }
   async function detail(chatId, userId) { return detailFor(await member(chatId, userId), userId); }
   async function list(userId, page = 1, limit = 20) {

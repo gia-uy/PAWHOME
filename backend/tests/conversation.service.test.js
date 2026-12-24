@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import mongoose from "mongoose";
 import { createConversationService } from "../src/services/conversation.service.js";
+import { getAvatarUrl } from "../src/services/user.service.js";
 
 const ownerId = new mongoose.Types.ObjectId().toString();
 const requesterId = new mongoose.Types.ObjectId().toString();
@@ -132,6 +133,29 @@ test("conversation list uses last message time or creation time before paginatio
   assert.deepEqual(stages[1].$addFields.sortAt.$ifNull, ["$lastMessageAt", "$createdAt"]);
   assert.deepEqual(stages[2].$sort, { sortAt: -1, _id: -1 });
   assert.equal(stages[3].$skip, 10);
+});
+
+test("avatar URL comes from the user's attached avatar upload", async () => {
+  const avatarId = new mongoose.Types.ObjectId();
+  const user = { _id: new mongoose.Types.ObjectId(), avatarId };
+  let filter;
+  const uploads = { findOne: async (query) => { filter = query; return { url: "https://res.cloudinary.com/example/avatar.jpg" }; } };
+  assert.equal(await getAvatarUrl(user, uploads), "https://res.cloudinary.com/example/avatar.jpg");
+  assert.deepEqual(filter, { _id: avatarId, uploadedBy: user._id, purpose: "avatar", status: "attached" });
+  assert.equal(await getAvatarUrl({ ...user, avatarId: null }, uploads), null);
+  uploads.findOne = async () => null;
+  assert.equal(await getAvatarUrl(user, uploads), null);
+});
+
+test("conversation detail and list expose the other user's avatar", async () => {
+  const chat = { _id: chatId, postId, ownerId, requesterId, lastMessageId: null, lastMessageAt: null, createdAt: new Date(), updatedAt: new Date() };
+  const chats = { findById: async () => chat, countDocuments: async () => 1, aggregate: async () => [chat] };
+  const messages = { countDocuments: async () => 0 };
+  const users = { findById: async () => ({ _id: ownerId, name: "Chủ bài", avatarId: new mongoose.Types.ObjectId(), isLocked: false, deletedAt: null }) };
+  const avatarUrl = "https://res.cloudinary.com/example/avatar.jpg";
+  const service = createConversationService({ getPostSummary: async () => null, chats, messages, users, getAvatarUrl: async () => avatarUrl });
+  assert.equal((await service.detail(chatId, requesterId)).otherUser.avatarUrl, avatarUrl);
+  assert.equal((await service.list(requesterId)).items[0].otherUser.avatarUrl, avatarUrl);
 });
 
 test("chat image access requires an active account and conversation membership", async () => {
