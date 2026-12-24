@@ -11,7 +11,6 @@ import {
   Menu,
   MessageCircle,
   Plus,
-  Search,
   X,
 } from "lucide-react";
 
@@ -27,7 +26,6 @@ export type HeaderUser = Pick<
 > & { email?: string };
 
 export type HeaderProps = {
-  onSearchClick?: () => void;
   isLoading?: boolean;
   unreadCount?: number;
   savedCount?: number;
@@ -75,7 +73,6 @@ export default function Header(props: HeaderProps) {
   const unreadCount = props.unreadCount ?? 0;
   const savedCount = props.savedCount ?? 0;
   const { toast } = useToast();
-  const onSearchClick = props.onSearchClick;
 
   const pathname = usePathname();
 
@@ -169,11 +166,11 @@ useEffect(() => {
       <div className="mx-auto flex min-h-[72px] max-w-[1440px] items-center justify-between gap-2 px-4 py-3 sm:gap-3 sm:px-6 xl:min-h-[85px] xl:justify-start xl:gap-4 min-[1440px]:gap-6 min-[1440px]:px-20 min-[1440px]:py-[18px]">
 
         {/* Logo */}
-        <Link
-          href="/"
-          aria-label="PawHome - Trang chủ"
-          className="shrink-0"
-        >
+    <Link
+        href="/"
+        aria-label="PawHome - Trang chủ"
+        className="mr-auto shrink-0 xl:mr-0"
+>
           <Image
             src="/images/logo/logo.svg"
             alt="PawHome"
@@ -186,17 +183,6 @@ useEffect(() => {
 
         {/* Desktop Navigation */}
         {renderNavigation()}
-
-        {/* Search */}
-        <button
-          type="button"
-          onClick={onSearchClick}
-          disabled={!onSearchClick}
-          aria-label="Tìm kiếm"
-          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-colors hover:bg-primary-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <Search size={19} aria-hidden="true" />
-        </button>
 
         {/* User Actions */}
         {isLoading ? (

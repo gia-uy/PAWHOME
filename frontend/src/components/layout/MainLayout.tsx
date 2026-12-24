@@ -15,7 +15,6 @@ interface MainLayoutProps {
   auth?: LayoutAuthState;
   unreadCount?: number;
   savedCount?: number;
-  onSearchClick?: () => void;
   onReportsClick?: () => void;
   onChangePasswordClick?: () => void;
 }
@@ -25,7 +24,6 @@ export default function MainLayout({
   auth,
   unreadCount: unreadCountProp,
   savedCount = 0,
-  onSearchClick,
   onReportsClick,
   onChangePasswordClick,
 }: MainLayoutProps) {
@@ -75,7 +73,6 @@ export default function MainLayout({
           user={user}
           unreadCount={unreadCount}
           savedCount={savedCount}
-          onSearchClick={onSearchClick}
           onLogout={handleLogout}
           onReportsClick={
             onReportsClick ??
@@ -90,7 +87,6 @@ export default function MainLayout({
         <Header
           user={null}
           isLoading={isLoading}
-          onSearchClick={onSearchClick}
         />
       )}
 
